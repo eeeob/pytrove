@@ -44,7 +44,7 @@
    "first_seen": "2026-10-13",
    "failing": {
     "state": "gone",
-    "consecutive": 7,
+    "consecutive": 8,
     "since": "2026-10-26",
     "last_error": "HTTP 404"
    }
@@ -57,13 +57,14 @@
    "last_changed": "2026-11-21"
   },
   "eol_motorola_mobility": {
-   "fingerprint": 155,
+   "fingerprint": 156,
    "http": {
-    "etag": "\"725f28a5c711376a966c79cd6d930883-ssl\""
+    "etag": "\"fb8f761bd3c1a43b9fa86caf21c819ec-ssl\""
    },
    "contract": "ok",
    "declaration": "79d1d483f321",
-   "first_seen": "2026-10-13"
+   "first_seen": "2026-10-13",
+   "last_changed": "2026-12-05"
   },
   "eol_oneplus": {
    "fingerprint": 12,
@@ -137,35 +138,35 @@
    "first_seen": "2026-10-13"
   },
   "play_catalog": {
-   "fingerprint": 54649,
+   "fingerprint": 54976,
    "http": {
-    "etag": "\"1df7ea32ecca93ffe3f8e03f248ff90a\"",
-    "last_modified": "Sat, 28 Nov 2026 12:04:18 GMT"
+    "etag": "\"1ebc1357883b6bb6c6ae0b8449c203bb\"",
+    "last_modified": "Sat, 05 Dec 2026 12:05:06 GMT"
    },
    "contract": "ok",
    "declaration": "b8fa63c3f3f0",
    "first_seen": "2026-10-13",
-   "last_changed": "2026-11-28"
+   "last_changed": "2026-12-05"
   },
   "xiaomi_devices": {
-   "fingerprint": 1445,
+   "fingerprint": 1448,
    "http": {
-    "etag": "\"a80f0af545ac4eaaa2dca90e20213913ae9a00363c5a85dd5fc697f44b80d0f6\""
+    "etag": "\"2f106bc7cafc10ad642e347d3e1a3e858d368226cbf82cd80380f83a78372cd6\""
    },
    "contract": "ok",
    "declaration": "af694553cf23",
    "first_seen": "2026-10-13",
-   "last_changed": "2026-10-26"
+   "last_changed": "2026-12-05"
   },
   "xiaomi_latest": {
-   "fingerprint": 3698,
+   "fingerprint": 3177,
    "http": {
-    "etag": "\"747bfd5fd5394a286ea30892aab417d1e9d38c8a7c8bb34bf58b39490bd3878c\""
+    "etag": "\"b97bc42f8485ec61b0ae00d9c1525fe6a931e388d87a8fff04e16c56a7bdcdf7\""
    },
    "contract": "ok",
    "declaration": "2c98d014106e",
    "first_seen": "2026-10-13",
-   "last_changed": "2026-11-28"
+   "last_changed": "2026-12-05"
   }
  },
  "citations": {
@@ -241,26 +242,26 @@
    "first_seen": "2026-10-14"
   },
   "telegram_android_identity": {
-   "sha256": "a82f798ea09ae212b3f0283892f9aa08cdd715df96a8b9b03c3582938496a955",
-   "bytes": 76069,
+   "sha256": "ed2d79a909746a982a4d12870f94efd3ca0d2b91c63cc9cbbaff1f10cd52c5d9",
+   "bytes": 76736,
    "http": {
-    "etag": "\"87f52793c21dff39f8d1f9799c8bdc690069ccbc04766931a1b66a0e0eeb59e3\""
+    "etag": "\"be1b102c200d6aaeef2bb4b262ee24f2ffe8532780fef2f2af3bbbd92715463d\""
    },
    "contract": "ok",
    "declaration": "f08ae650a4e7",
    "first_seen": "2026-10-14",
-   "last_changed": "2026-11-14"
+   "last_changed": "2026-12-05"
   },
   "telegram_ios_model_source": {
-   "sha256": "7863b2208bf6cf10fb6427815fc25a4a5b4ff1a5673e351d39a449c5607916df",
-   "bytes": 181496,
+   "sha256": "c505da03a878b4b77b29cf47d71f180582a671db84e7c91190fca3ea56e0268b",
+   "bytes": 194174,
    "http": {
-    "etag": "\"d804399564f472daada4fc562b14bf83c54aa1e3b71a6991d38d93bbd1ddb573\""
+    "etag": "\"7190181caa143f9347c3237b5a361c4e635f4d83b1ed8ae34b3489ab9bf4f744\""
    },
    "contract": "ok",
    "declaration": "c9833f84ad89",
    "first_seen": "2026-10-14",
-   "last_changed": "2026-11-07"
+   "last_changed": "2026-12-05"
   },
   "webkit_navigator_platform": {
    "sha256": "b5592bcd151f70136a13e5db8317f3bcc735a4f4bcc1be9d0939521c11e4a5d9",
