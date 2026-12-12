@@ -13,25 +13,25 @@
    "first_seen": "2026-10-13"
   },
   "chrome_releases_linux": {
-   "fingerprint": 158,
+   "fingerprint": 159,
    "contract": "ok",
    "declaration": "c8a1cb37a2ee",
    "first_seen": "2026-10-13",
-   "last_changed": "2026-11-21"
+   "last_changed": "2026-12-12"
   },
   "chrome_releases_mac": {
-   "fingerprint": 159,
+   "fingerprint": 160,
    "contract": "ok",
    "declaration": "c8a1cb37a2ee",
    "first_seen": "2026-10-13",
-   "last_changed": "2026-11-21"
+   "last_changed": "2026-12-12"
   },
   "chrome_releases_win": {
-   "fingerprint": 159,
+   "fingerprint": 160,
    "contract": "ok",
    "declaration": "c8a1cb37a2ee",
    "first_seen": "2026-10-13",
-   "last_changed": "2026-11-21"
+   "last_changed": "2026-12-12"
   },
   "dumps_gitlab_api": {
    "sha256": "12b2c0638e53e6791048c1d8088623d05f12cd7d7774c8d9940c12f35deb21a3",
@@ -44,17 +44,17 @@
    "first_seen": "2026-10-13",
    "failing": {
     "state": "gone",
-    "consecutive": 8,
+    "consecutive": 9,
     "since": "2026-10-26",
     "last_error": "HTTP 404"
    }
   },
   "edge_releases": {
-   "fingerprint": 160,
+   "fingerprint": 161,
    "contract": "ok",
    "declaration": "9b8d96841949",
    "first_seen": "2026-10-13",
-   "last_changed": "2026-11-21"
+   "last_changed": "2026-12-12"
   },
   "eol_motorola_mobility": {
    "fingerprint": 156,
@@ -85,24 +85,25 @@
    "first_seen": "2026-10-13"
   },
   "eol_samsung_mobile": {
-   "fingerprint": 441,
+   "fingerprint": 443,
    "http": {
-    "etag": "\"ccf1685df92dee2e4f584c3048cb6063-ssl\""
+    "etag": "\"d6319c2002eb5f93edbb4d2fea80d925-ssl\""
    },
    "contract": "ok",
    "declaration": "79d1d483f321",
-   "first_seen": "2026-10-13"
+   "first_seen": "2026-10-13",
+   "last_changed": "2026-12-12"
   },
   "firefox_releases": {
-   "fingerprint": 161,
+   "fingerprint": 162,
    "http": {
-    "etag": "\"0ca75417e833cb5fa80c42f0741d1551\"",
-    "last_modified": "Tue, 24 Nov 2026 13:51:36 GMT"
+    "etag": "\"fc453c9adb429abe3745e62f78b1f7e8\"",
+    "last_modified": "Wed, 09 Dec 2026 17:35:38 GMT"
    },
    "contract": "ok",
    "declaration": "2c360e26500b",
    "first_seen": "2026-10-13",
-   "last_changed": "2026-11-28"
+   "last_changed": "2026-12-12"
   },
   "ipsw_device_api": {
    "fingerprint": 27,
@@ -138,15 +139,15 @@
    "first_seen": "2026-10-13"
   },
   "play_catalog": {
-   "fingerprint": 54976,
+   "fingerprint": 55097,
    "http": {
-    "etag": "\"1ebc1357883b6bb6c6ae0b8449c203bb\"",
-    "last_modified": "Sat, 05 Dec 2026 12:05:06 GMT"
+    "etag": "\"b75f90565b698cf46608e0825fa16020\"",
+    "last_modified": "Sat, 12 Dec 2026 12:06:14 GMT"
    },
    "contract": "ok",
    "declaration": "b8fa63c3f3f0",
    "first_seen": "2026-10-13",
-   "last_changed": "2026-12-05"
+   "last_changed": "2026-12-12"
   },
   "xiaomi_devices": {
    "fingerprint": 1448,
