@@ -51,7 +51,6 @@
 #    source.android.com/.../build-numbers          -> [[watch]]  (config/)
 #    endoflife.date/api/windows.json               -> [[watch]]  (config/)
 #    repology.org/api/v1/project/glibc             -> [[watch]]  (config/)
-#    dumps.tadiphone.dev/dumps (the web UI)        -> never; the API is below
 #  ---------------------------------------------------------------------------
 
 [tool]
@@ -301,28 +300,57 @@ a list of mappings like latest.yml, which is why it has its own reader."""
 
 
 [[source]]
-id = "dumps_gitlab_api"
-#  Queried per brand and then per dump, so nothing to cache as one body. The
-#  probe asks for the five lowest project ids, which never change, so this
-#  stays a pure liveness check instead of reporting a change every week.
-probe_url = "https://dumps.tadiphone.dev/api/v4/groups/dumps%2Fvivo/projects?order_by=id&sort=asc&per_page=5&include_subgroups=true"
+id = "dumps_listing"
+#  Queried per brand, then per device and per dump, so nothing to cache as one
+#  body. The first page of a brand with more than a hundred devices always
+#  holds a hundred, so this is a pure liveness and markup check.
+probe_url = "https://dumps.tadiphone.dev/dumps/vivo/"
 consumed_by = """
-src/firmware.py :: FirmwareHarvest.api(), dumps(), file(), tree(), resolve();
-BASE, BRANDS, MIN_ANDROID, MAX_PAGES, PROP_PATH, OVERLAY_*"""
+src/firmware.py :: FirmwareHarvest.repos(), dumps(); WEB, BRANDS, REPO_LINK,
+BRANCH_REF, MIN_ANDROID"""
 on_removal = """
 The retail Build.MODEL codes and Android ceilings for OPPO, realme and vivo --
 89 devices, and the only evidence for those three brands anywhere. It is also
 where every manufacturer casing in MANUFACTURER was measured, so losing it
 means no way to verify that samsung is lowercase and OPPO is not."""
 notes = """
-A self-hosted GitLab. No authentication, and the API caps page size at 100,
-which is what MAX_PAGES exists for. The group has no cheap 'anything new'
-signal, so firmware_records below goes stale by age rather than by this."""
+A cgit since November 2026; until then a GitLab, whose API is gone. One
+repository per device, one branch per dump, about two requests a second. It has
+no cheap 'anything new' signal, so firmware_records below goes stale by age
+rather than by this."""
 
   [source.contract]
-  kind = "json_list"
-  min_items = 1
-  item_keys = ["id", "default_branch", "path_with_namespace"]
+  kind = "text"
+  must_match = "class='sublevel-repo'><a href='/dumps/vivo/[^'?]+/'"
+  min_matches = 50
+
+  [source.fingerprint]
+  kind = "regex_count"
+  pattern = "class='sublevel-repo'><a href='/dumps/vivo/[^'?]+/'"
+
+
+[[source]]
+id = "dumps_directory"
+#  One overlay directory of one dump, whose content never changes.
+probe_url = "https://dumps.tadiphone.dev/dumps/oppo/op5e8bl1/plain/odm/etc/24203/?h=sys_mssi_64_64only_cn_armv82-user-16-BP2A.250605.015-1767024356686-release-keys--EUEX"
+consumed_by = """
+src/firmware.py :: FirmwareHarvest.tree(), file(), resolve(); TREE_LINK,
+PROP_PATH, OVERLAY_*"""
+on_removal = """
+The raw files and directory listings inside a dump. OPPO and realme hide their
+retail codes in a numbered overlay directory, so a listing that cannot be read
+costs both brands while vivo goes on looking healthy."""
+notes = """
+Separate from the listing because the two pages are different markup. If only
+this dump was taken down, point the probe at another OPPO one."""
+
+  [source.contract]
+  kind = "text"
+  must_match = "<li><a href='[^'?]+[^']*'>build\\.[\\w.]+\\.prop</a>"
+
+  [source.fingerprint]
+  kind = "regex_count"
+  pattern = "<li><a href='[^'?]+[^']*'>build\\.[\\w.]+\\.prop</a>"
 
 
 # ===========================================================================
@@ -505,27 +533,28 @@ version list drifts even when no new hardware appears."""
 [[derived]]
 id = "firmware_records"
 cache = "firmware_records.json"
-derives_from = ["dumps_gitlab_api"]
+derives_from = ["dumps_listing", "dumps_directory"]
 on_change = "merge"
 record_max_age_days = 730
 max_age_days = 30
-cost = "~126 dumps x 5 files, plus tree listings for the oplus overlays"
+cost = "~1,500 requests at two a second, a quarter of an hour"
 consumed_by = "src/firmware.py :: FirmwareHarvest.records(); RECORDS_FILE"
 notes = """
 The only cache that accumulates, and the reason the merge policy exists. The
-harvest sees the newest 400 projects per brand, so as dumps pile up older
-devices scroll out of the window and would silently leave the catalog -- we
-watched OPPOCPH2579 drop out of one run and return in the next. Merging keeps
-every (brand, code) a dump has ever proved, with `last_seen` stamped on each
-record and anything unseen for two years dropped.
+harvest sees only the dumps that are up and answer that day, and a phone it
+did not see would silently leave the catalog -- we watched OPPOCPH2579 drop out
+of one run and return in the next. Merging keeps every (brand, code) a dump has
+ever proved, with `last_seen` stamped on each record and anything unseen for
+two years dropped.
 
 The janitor only renames this file to firmware_records.prev.json; the merge is
 done by FirmwareHarvest, which already keys records by (brand, code) and
 breaks ties on the Android release. Stale by age rather than by dependency,
-because the dumps group offers no cheap signal that anything new landed.
+because the host offers no cheap signal that anything new landed.
 
-A renewal needs an answer: when the API fails rather than lists nothing, the
-harvest carries the .prev records unchanged instead of writing an empty file."""
+A renewal needs an answer: when the host fails, or more than a tenth of the
+dumps cannot be read, the harvest carries the .prev records unchanged, and with
+none to carry it stops."""
 
 
 [[derived]]

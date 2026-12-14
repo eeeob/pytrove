@@ -6,8 +6,8 @@ cache file, parses no format and knows no schema, so a tool can cache CSV,
 YAML, Objective-C or its own JSON records and this module is indifferent.
 
 Accumulation is the interesting case. A cache that must grow rather than be
-refetched -- the firmware records, where a device scrolling out of the dump
-window should not vanish from the catalog -- is renamed to `<name>.prev<ext>`.
+refetched -- the firmware records, where a device one harvest did not see
+should not vanish from the catalog -- is renamed to `<name>.prev<ext>`.
 The tool finds it on its next harvest and merges, because the code that wrote
 those records is the only code that knows `(brand, code)` is their identity
 and the Android release is the tie-break. Putting that knowledge here would
