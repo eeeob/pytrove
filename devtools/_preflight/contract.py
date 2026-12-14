@@ -83,7 +83,7 @@ class ContractCheck:
         """Run one check, turning anything it raises into a stated failure."""
         try:
             return check(contract, body)
-        except Exception as exc:  # noqa: BLE001
+        except Exception as exc:  # noqa: BLE001 - whatever it raises is the stated failure
             return [(f"could not be read as {contract.kind}: {type(exc).__name__}: {exc}")]
 
     # --- helpers ----------------------------------------------------------

@@ -60,7 +60,7 @@ docstring بأسلوب Google على كل دالة وكلاس، وdocstring من
 |---|---|---|
 | `make format` | `ruff format` على `pytrove` و`tests` و`devtools` | قبل الـ commit |
 | `make lint` | `ruff check` و`ruff format --check` على الشجرة نفسها | كل commit (يشغّله الـ hook) |
-| `make typecheck` | `ty` على `pytrove` وعلى اختبارات الأنواع الساكنة في `tests/typing`، مقابل الحد الأدنى 3.10 | كل commit (يشغّله الـ hook) |
+| `make typecheck` | `ty` على `pytrove` وعلى اختبارات الأنواع الساكنة في `tests/typing`، مقابل الحد الأدنى 3.10، وعلى `devtools` | كل commit (يشغّله الـ hook) |
 | `make test` | المجموعة كاملة مع كل extra مثبّت | قبل الـ pull request |
 | `make test-doctest` | كل قسم `Example` (5.5) | بعد لمس أي `Example` |
 | `make test-minimal` | الحزمة المجردة مع مشغّل الاختبارات (0.3) | بعد لمس كود خلف extra |

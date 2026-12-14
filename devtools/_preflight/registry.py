@@ -24,23 +24,30 @@ check that has already touched the network.
 from __future__ import annotations as _annotations
 
 import re
-from typing import Any, Final
+import sys
+from typing import TYPE_CHECKING, Any, Final, TypeVar
 
-from .enums import ContractKind, FingerprintKind, Policy
+from .enums import ContractKind, FingerprintKind, Policy, StrEnum
 from .layout import Layout
 from .models import Citation, Contract, Derived, Fingerprint, Registry, Schedule, Source, Watch
 
-try:  # 3.11+
-    import tomllib  # type: ignore[no-redef]
-except ModuleNotFoundError:  # 3.10, via the `devtools` dependency group
+if TYPE_CHECKING:
+    from pathlib import Path
+
+if sys.version_info >= (3, 11):
+    import tomllib
+else:  # via the `devtools` dependency group
     try:
-        import tomli as tomllib  # type: ignore[no-redef]
+        import tomli as tomllib
     except ModuleNotFoundError:  # pragma: no cover
         msg = (
             "reading a tool's .toml declarations needs tomli on Python 3.10:\n"
             "    uv sync --group devtools"
         )
         raise SystemExit(msg) from None
+
+
+_E = TypeVar("_E", bound=StrEnum)
 
 
 class RegistryError(SystemExit):
@@ -70,11 +77,51 @@ def _reject_unknown(table: dict[str, Any], known: frozenset[str], where: str) ->
         raise RegistryError(msg)
 
 
-def _tuple(value: Any) -> tuple[str, ...]:
-    return tuple(value) if isinstance(value, list) else ()
+def _text(table: dict[str, Any], key: str, where: str, default: str = "") -> str:
+    value = table.get(key, default)
+    if not isinstance(value, str):
+        msg = f"{where}: {key} must be a string, not {value!r}"
+        raise RegistryError(msg)
+    return value
 
 
-def _regex(pattern: str, key: str, where: str) -> str:
+def _count(table: dict[str, Any], key: str, where: str) -> int:
+    value = table.get(key, 0)
+    # `bool` is an `int`; `true` is not a count.
+    if not isinstance(value, int) or isinstance(value, bool) or value < 0:
+        msg = f"{where}: {key} must be a whole number, not {value!r}"
+        raise RegistryError(msg)
+    return value
+
+
+def _tuple(table: dict[str, Any], key: str, where: str) -> tuple[str, ...]:
+    value = table.get(key, [])
+    # A bare string is the likely slip, and dropping it would leave a contract
+    # that asserts nothing.
+    if not isinstance(value, list) or not all(isinstance(item, str) for item in value):
+        msg = f"{where}: {key} must be a list of strings, not {value!r}"
+        raise RegistryError(msg)
+    return tuple(value)
+
+
+def _block(table: dict[str, Any], key: str, where: str) -> dict[str, Any] | None:
+    value = table.get(key)
+    if value is not None and not isinstance(value, dict):
+        msg = f"{where}: {key} must be a table, not {value!r}"
+        raise RegistryError(msg)
+    return value
+
+
+def _tables(data: dict[str, Any], key: str, path: Path) -> list[dict[str, Any]]:
+    value = data.get(key, [])
+    if not isinstance(value, list) or not all(isinstance(item, dict) for item in value):
+        msg = f"{path}: {key} must be written as [[{key}]]"
+        raise RegistryError(msg)
+    return value
+
+
+def _regex(table: dict[str, Any], key: str, where: str) -> str:
+    pattern = _text(table, key, where)
     try:
         re.compile(pattern)
     except re.error as exc:
@@ -83,7 +130,7 @@ def _regex(pattern: str, key: str, where: str) -> str:
     return pattern
 
 
-def _member(enum: type, value: Any, key: str, where: str) -> Any:
+def _member(enum: type[_E], value: Any, key: str, where: str) -> _E:
     """One of a closed set of values, by name of the thing it describes."""
     try:
         return enum(value)
@@ -93,15 +140,15 @@ def _member(enum: type, value: Any, key: str, where: str) -> Any:
         raise RegistryError(msg) from None
 
 
-def _toml(path: Any) -> dict[str, Any]:
+def _toml(path: Path) -> dict[str, Any]:
     try:
         return tomllib.loads(path.read_text(encoding="utf-8"))
-    except tomllib.TOMLDecodeError as exc:
+    except (tomllib.TOMLDecodeError, UnicodeDecodeError) as exc:
         msg = f"{path}: {exc}"
         raise RegistryError(msg) from None
 
 
-def _only_tables(data: dict[str, Any], known: frozenset[str], path: Any) -> None:
+def _only_tables(data: dict[str, Any], known: frozenset[str], path: Path) -> None:
     unknown = sorted(set(data) - known)
     if unknown:
         msg = f"{path}: unknown top-level table(s) {unknown}"
@@ -139,21 +186,19 @@ def _contract(table: dict[str, Any] | None, where: str) -> Contract | None:
 
     return Contract(
         kind=_member(ContractKind, _require(table, "kind", where), "contract kind", where),
-        encoding=table.get("encoding", "utf-8"),
-        must_have_columns=_tuple(table.get("must_have_columns")),
-        min_rows=int(table.get("min_rows", 0)),
-        min_items=int(table.get("min_items", 0)),
-        item_keys=_tuple(table.get("item_keys")),
-        object_keys=_tuple(table.get("object_keys")),
-        must_contain=_tuple(table.get("must_contain")),
-        must_match=_regex(table.get("must_match", ""), "must_match", where),
-        min_matches=int(table.get("min_matches", 0)),
+        encoding=_text(table, "encoding", where, "utf-8"),
+        must_have_columns=_tuple(table, "must_have_columns", where),
+        min_rows=_count(table, "min_rows", where),
+        min_items=_count(table, "min_items", where),
+        item_keys=_tuple(table, "item_keys", where),
+        object_keys=_tuple(table, "object_keys", where),
+        must_contain=_tuple(table, "must_contain", where),
+        must_match=_regex(table, "must_match", where),
+        min_matches=_count(table, "min_matches", where),
     )
 
 
-def _fingerprint(table: dict[str, Any] | None, where: str) -> Fingerprint | None:
-    if table is None:
-        return None
+def _fingerprint(table: dict[str, Any], where: str) -> Fingerprint:
     _reject_unknown(table, FINGERPRINT_KEYS, where)
 
     kind = _member(FingerprintKind, _require(table, "kind", where), "fingerprint kind", where)
@@ -161,7 +206,7 @@ def _fingerprint(table: dict[str, Any] | None, where: str) -> Fingerprint | None
         msg = f"{where}: fingerprint kind {kind} needs a pattern"
         raise RegistryError(msg)
 
-    return Fingerprint(kind=kind, pattern=_regex(table.get("pattern", ""), "pattern", where))
+    return Fingerprint(kind=kind, pattern=_regex(table, "pattern", where))
 
 
 # ============================== sources/sources.toml ==============================
@@ -201,18 +246,20 @@ DERIVED_KEYS: Final[frozenset[str]] = frozenset(
 def _source(table: dict[str, Any], index: int) -> Source:
     where = f"[[source]] #{index} ({table.get('id', '?')})"
     _reject_unknown(table, SOURCE_KEYS, where)
+    _require(table, "id", where)
+    fingerprint = _block(table, "fingerprint", where)
 
     source = Source(
-        id=_require(table, "id", where),
-        url=table.get("url", ""),
-        probe_url=table.get("probe_url", ""),
-        cache=table.get("cache", ""),
+        id=_text(table, "id", where),
+        url=_text(table, "url", where),
+        probe_url=_text(table, "probe_url", where),
+        cache=_text(table, "cache", where),
         on_change=_member(Policy, table.get("on_change", Policy.DELETE), "on_change", where),
-        contract=_contract(table.get("contract"), where),
-        fingerprint=_fingerprint(table.get("fingerprint"), where),
-        consumed_by=table.get("consumed_by", ""),
-        on_removal=table.get("on_removal", ""),
-        notes=table.get("notes", ""),
+        contract=_contract(_block(table, "contract", where), where),
+        fingerprint=None if fingerprint is None else _fingerprint(fingerprint, where),
+        consumed_by=_text(table, "consumed_by", where),
+        on_removal=_text(table, "on_removal", where),
+        notes=_text(table, "notes", where),
     )
 
     if not source.target:
@@ -240,17 +287,19 @@ def _source(table: dict[str, Any], index: int) -> Source:
 def _derived(table: dict[str, Any], index: int, source_ids: set[str]) -> Derived:
     where = f"[[derived]] #{index} ({table.get('id', '?')})"
     _reject_unknown(table, DERIVED_KEYS, where)
+    for key in ("id", "cache"):
+        _require(table, key, where)
 
     derived = Derived(
-        id=_require(table, "id", where),
-        cache=_require(table, "cache", where),
-        derives_from=_tuple(table.get("derives_from")),
+        id=_text(table, "id", where),
+        cache=_text(table, "cache", where),
+        derives_from=_tuple(table, "derives_from", where),
         on_change=_member(Policy, table.get("on_change", Policy.DELETE), "on_change", where),
-        max_age_days=int(table.get("max_age_days", 0)),
-        record_max_age_days=int(table.get("record_max_age_days", 0)),
-        cost=table.get("cost", ""),
-        consumed_by=table.get("consumed_by", ""),
-        notes=table.get("notes", ""),
+        max_age_days=_count(table, "max_age_days", where),
+        record_max_age_days=_count(table, "record_max_age_days", where),
+        cost=_text(table, "cost", where),
+        consumed_by=_text(table, "consumed_by", where),
+        notes=_text(table, "notes", where),
     )
 
     if not derived.derives_from:
@@ -286,7 +335,7 @@ def _citation(table: dict[str, Any], index: int) -> Citation:
     for key in ("id", "url", "ported_to", "on_drift"):
         _require(table, key, where)
 
-    anchors = _tuple(table.get("anchors"))
+    anchors = _tuple(table, "anchors", where)
     if not anchors:
         msg = (
             f"{where}: anchors is required -- a citation with nothing to look "
@@ -295,12 +344,12 @@ def _citation(table: dict[str, Any], index: int) -> Citation:
         raise RegistryError(msg)
 
     return Citation(
-        id=str(table["id"]),
-        url=str(table["url"]),
+        id=_text(table, "id", where),
+        url=_text(table, "url", where),
         anchors=anchors,
-        ported_to=str(table["ported_to"]),
-        on_drift=str(table["on_drift"]).strip(),
-        notes=str(table.get("notes", "")).strip(),
+        ported_to=_text(table, "ported_to", where),
+        on_drift=_text(table, "on_drift", where).strip(),
+        notes=_text(table, "notes", where).strip(),
     )
 
 
@@ -312,7 +361,7 @@ def _citations(tool: str) -> tuple[Citation, ...]:
     data = _toml(path)
     _only_tables(data, frozenset({"citation"}), path)
     found = tuple(
-        _citation(table, index) for index, table in enumerate(data.get("citation", []), 1)
+        _citation(table, index) for index, table in enumerate(_tables(data, "citation", path), 1)
     )
 
     duplicate = _duplicates([c.id for c in found])
@@ -336,8 +385,8 @@ def _watch(table: dict[str, Any], index: int) -> Watch:
     for key in ("id", "url", "value", "used_by", "decision"):
         _require(table, key, where)
 
-    block = table.get("fingerprint")
-    if not isinstance(block, dict):
+    block = _block(table, "fingerprint", where)
+    if block is None:
         msg = (
             f"{where}: needs a [watch.fingerprint] block -- without one there "
             f"is no number to compare the declared value against"
@@ -345,13 +394,13 @@ def _watch(table: dict[str, Any], index: int) -> Watch:
         raise RegistryError(msg)
 
     return Watch(
-        id=str(table["id"]),
-        url=str(table["url"]),
+        id=_text(table, "id", where),
+        url=_text(table, "url", where),
         value=table["value"],
         fingerprint=_fingerprint(block, where),
-        used_by=str(table["used_by"]),
-        decision=str(table["decision"]).strip(),
-        notes=str(table.get("notes", "")).strip(),
+        used_by=_text(table, "used_by", where),
+        decision=_text(table, "decision", where).strip(),
+        notes=_text(table, "notes", where).strip(),
     )
 
 
@@ -362,7 +411,9 @@ def _watches(tool: str) -> tuple[Watch, ...]:
 
     data = _toml(path)
     _only_tables(data, frozenset({"watch"}), path)
-    found = tuple(_watch(table, index) for index, table in enumerate(data.get("watch", []), 1))
+    found = tuple(
+        _watch(table, index) for index, table in enumerate(_tables(data, "watch", path), 1)
+    )
 
     duplicate = _duplicates([w.id for w in found])
     if duplicate:
@@ -391,7 +442,9 @@ def load_schedule(tool: str) -> Schedule:
         msg = f"{where}: {tool} declares no schedule"
         raise RegistryError(msg)
 
-    table = _toml(path).get(SCHEDULE_SECTION)
+    data = _toml(path)
+    _only_tables(data, frozenset({SCHEDULE_SECTION}), path)
+    table = data.get(SCHEDULE_SECTION)
     if not isinstance(table, dict):
         msg = f"{where}: missing the [{SCHEDULE_SECTION}] table"
         raise RegistryError(msg)
@@ -406,7 +459,7 @@ def load_schedule(tool: str) -> Schedule:
         )
         raise RegistryError(msg)
 
-    return Schedule(tool=tool, every_days=every, notes=str(table.get("notes", "")).strip())
+    return Schedule(tool=tool, every_days=every, notes=_text(table, "notes", where).strip())
 
 
 def find_schedule(tool: str) -> Schedule | None:
@@ -434,7 +487,8 @@ def load(tool: str) -> Registry:
         raise RegistryError(msg)
 
     data = _toml(path)
-    meta = data.get("tool", {})
+    _only_tables(data, frozenset({"tool", "source", "derived"}), path)
+    meta = _block(data, "tool", str(path)) or {}
     _reject_unknown(meta, TOOL_KEYS, "[tool]")
 
     declared = meta.get("name", tool)
@@ -442,14 +496,16 @@ def load(tool: str) -> Registry:
         msg = f"{path}: [tool] name is {declared!r} but it sits in {tool!r}/"
         raise RegistryError(msg)
 
-    sources = tuple(_source(t, i) for i, t in enumerate(data.get("source", []), 1))
+    sources = tuple(_source(t, i) for i, t in enumerate(_tables(data, "source", path), 1))
     ids = [s.id for s in sources]
     duplicate = _duplicates(ids)
     if duplicate:
         msg = f"{path}: duplicate source id(s) {duplicate}"
         raise RegistryError(msg)
 
-    derived = tuple(_derived(t, i, set(ids)) for i, t in enumerate(data.get("derived", []), 1))
+    derived = tuple(
+        _derived(t, i, set(ids)) for i, t in enumerate(_tables(data, "derived", path), 1)
+    )
 
     citations = _citations(tool)
     watches = _watches(tool)
@@ -473,7 +529,7 @@ def load(tool: str) -> Registry:
         tool=tool,
         tool_dir=Layout.tool_dir(tool),
         cache_dir=Layout.cache_dir(tool),
-        scratch=_tuple(meta.get("scratch")),
+        scratch=_tuple(meta, "scratch", "[tool]"),
         sources=sources,
         derived=derived,
         citations=citations,

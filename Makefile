@@ -60,10 +60,13 @@ lint:
 # `[tool.ty.src]` and checked on its own against 3.12. `tests/typing` holds the
 # static type tests: `assert_type` checks and calls that must fail, marked with a
 # `ty: ignore` that `--error-on-warning` turns into a failure once it is unused.
+# `devtools` is checked against 3.11, where its TOML reader is in the standard
+# library: `tomli` is installed on 3.10 alone.
 typecheck:
 	$(RUN) ty check pytrove
 	$(RUN) ty check --error-on-warning tests/typing
 	$(RUN) ty check --python-version 3.12 pytrove/typings/_core_py312.py
+	$(RUN) ty check --python-version 3.11 devtools
 
 test:
 	$(RUN) pytest

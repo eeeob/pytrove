@@ -59,8 +59,8 @@ class Fingerprint:
     a signal: it says "something moved" and never what. A semantic value --
     the newest Chrome major, the Play catalog's row count, the DMI repo's HEAD
     -- says what moved and by how much, and reads as a sentence on the weekly
-    dashboard. The hash is recorded too, as the fallback for bodies that have
-    no natural scalar.
+    dashboard. The hash is recorded only for a source that declares none,
+    because its body has no natural scalar.
     """
 
     kind: FingerprintKind
@@ -276,7 +276,7 @@ class Schedule:
         last week must not push this week's to tomorrow.
 
         Args:
-            checked: The day of the last real check, from the lock; `None` if never.
+            checked: The day of the last real check; `None` if never.
             today: The day to judge, in UTC.
 
         Returns:
