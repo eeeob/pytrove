@@ -11,7 +11,8 @@ without anything being special-cased by name.
     python -m devtools._preflight --all
     python -m devtools._preflight --list
 
-and once a week, over everything, from .github/workflows/devtools-preflight.yml.
+and once a day, over every tool that is due, from
+.github/workflows/devtools-preflight.yml.
 That workflow is the reason any of this pays: a source that dies is otherwise
 found by a build failing months later, for what looks like its own fault.
 
@@ -116,8 +117,8 @@ Read down the list: each one depends only on those above it.
     cli.py          python -m devtools._preflight
     door.py         python -m devtools <tool>: and then step 3
 
-`enums.py`, `layout.py` and `models.py` import nothing from the package, so
-any of them can be read first and alone.
+`enums.py` and `layout.py` import nothing from the package and `models.py`
+only the vocabulary, so any of them can be read first.
 """
 
 from __future__ import annotations as _annotations

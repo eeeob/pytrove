@@ -2,18 +2,24 @@
 
 from __future__ import annotations as _annotations
 
-import json
 import re
+import time
 import urllib.parse
 from concurrent.futures import ThreadPoolExecutor
 from datetime import date, timedelta
 from http.client import HTTPException
-from typing import TYPE_CHECKING, Any, ClassVar
+from typing import TYPE_CHECKING, Any, ClassVar, TypeVar
+from urllib.error import HTTPError
 
 from .shared import TODAY
 
 if TYPE_CHECKING:
+    from collections.abc import Callable
+
     from .cache import Cache
+
+_In = TypeVar("_In")
+_Out = TypeVar("_Out")
 
 # ------------------- firmware harvest (Chinese OEM phones) -------------------
 
@@ -49,7 +55,7 @@ class FirmwareHarvest:
     yields a retail string.
     """
 
-    BASE: ClassVar[str] = "https://dumps.tadiphone.dev/api/v4"
+    #: Served by cgit: one repository per device codename, one branch per dump.
     WEB: ClassVar[str] = "https://dumps.tadiphone.dev/dumps"
     RECORDS_FILE: ClassVar[str] = "firmware_records.json"
     #: What `devtools/_preflight`'s janitor renames RECORDS_FILE to when a source
@@ -74,9 +80,22 @@ class FirmwareHarvest:
     #: Dumps older than this are ignored: the catalog only carries current
     #: hardware, and `AndroidBuilder.MIN_SDK` would drop them anyway.
     MIN_ANDROID: ClassVar[int] = 13
-    #: Project list pages per brand, 100 projects each.
-    MAX_PAGES: ClassVar[int] = 4
-    WORKERS: ClassVar[int] = 12
+    #: The host answers about two requests a second and a 429 past that:
+    #: measured, two workers lost none of 30 requests and four lost 13.
+    WORKERS: ClassVar[int] = 2
+    #: Seconds to wait before each retry of a request the host turned away.
+    BACKOFF: ClassVar[tuple[int, ...]] = (2, 5, 15, 30)
+    #: The share of the dumps that must be read. A dump that cannot be is a
+    #: phone missing from the catalog, so past this the harvest is not one.
+    MIN_READ: ClassVar[float] = 0.90
+
+    #: A repository on a brand's page, a branch in a ref advertisement, and an
+    #: entry of a directory served raw; a directory's link ends in a slash.
+    REPO_LINK: ClassVar[re.Pattern[str]] = re.compile(
+        r"class='sublevel-repo'><a href='/dumps/([^'?]+)/'"
+    )
+    BRANCH_REF: ClassVar[re.Pattern[str]] = re.compile(r"[0-9a-f]{40} refs/heads/(\S+)")
+    TREE_LINK: ClassVar[re.Pattern[str]] = re.compile(r"<li><a href='([^'?]+)[^']*'>([^<]+)</a>")
 
     #: The Android release and the build timestamp both sit in the branch name,
     #: e.g. "qssi_64-user-16-BP2A.250605.015-1775558843758-release-keys--IN".
@@ -141,59 +160,78 @@ class FirmwareHarvest:
         """Keep the cache the harvest reads and writes through."""
         self.cache = cache
 
-    # --- the GitLab API ---------------------------------------------------
+    # --- the host ---------------------------------------------------------
 
-    def api(self, path: str) -> Any:
-        """Call the GitLab API at `path` and return the decoded JSON."""
-        return json.loads(self.cache.download(self.BASE + path, timeout=90))
+    def answer(self, path: str) -> str | None:
+        """What the host serves at `path`, or None when it says there is nothing.
 
-    def file(self, project: int, path: str, ref: str) -> str:
+        Only a 404 says that. Anything else that is not a body says nothing at
+        all: it is retried, and then raised for the caller to count as a loss.
+        """
+        for wait in (*self.BACKOFF, None):
+            try:
+                return self.cache.download(f"{self.WEB}/{path}", timeout=90).decode(
+                    "utf-8", "replace"
+                )
+            except HTTPError as exc:
+                if exc.code == 404:
+                    return None
+                if wait is None:
+                    raise
+            except (OSError, HTTPException):
+                if wait is None:
+                    raise
+            time.sleep(wait)
+        return None  # unreachable: the last attempt returns or raises
+
+    def file(self, repo: str, path: str, ref: str) -> str:
         """One file out of a dump, or "" when the dump does not carry it."""
-        url = (
-            f"{self.BASE}/projects/{project}/repository/files/"
-            f"{urllib.parse.quote(path, safe='')}/raw"
-            f"?ref={urllib.parse.quote(ref, safe='')}"
-        )
-        try:
-            return self.cache.download(url, timeout=90).decode("utf-8", "replace")
-        except Exception:  # noqa: BLE001 - skip it
-            return ""
+        # `h` is never left out: without it cgit serves the first branch by
+        # name, which is the oldest dump rather than the newest.
+        ref = urllib.parse.quote(ref, safe="")
+        return self.answer(f"{repo}/plain/{urllib.parse.quote(path)}?h={ref}") or ""
 
-    def tree(self, project: int, path: str, ref: str) -> list[dict[str, Any]]:
-        """List the entries under `path` in a dump."""
-        try:
-            return self.api(
-                f"/projects/{project}/repository/tree"
-                f"?path={urllib.parse.quote(path, safe='')}&per_page=100"
-                f"&ref={urllib.parse.quote(ref, safe='')}"
-            )
-        except Exception:  # noqa: BLE001 - skip it
-            return []
+    def tree(self, repo: str, path: str, ref: str) -> tuple[list[str], list[str]]:
+        """The directories and the files under `path` in a dump."""
+        entries = self.TREE_LINK.findall(self.file(repo, f"{path}/", ref))
+        directories = [name for href, name in entries if href.endswith("/")]
+        return directories, [name for href, name in entries if not href.endswith("/")]
 
     # --- step 1: which dumps are worth reading ---------------------------
 
-    def dumps(self, brand: str) -> list[tuple[int, str, int, str]]:
-        """(project id, branch, android release, build date) per fresh dump.
+    def repos(self, brand: str) -> list[str]:
+        """Every device repository of `brand`, as `<brand>/<codename>`.
 
-        A page that fails raises rather than ending the listing: an empty page
-        is the API saying there are no more dumps, a failed one says nothing,
-        and `records` has to be able to tell the two apart.
+        A brand's page that names none raises: the host answers 404 for a brand
+        it does not have, so an empty page is one this pattern cannot read.
         """
-        found: list[tuple[int, str, int, str]] = []
-        for page in range(1, self.MAX_PAGES + 1):
-            items = self.api(
-                f"/groups/dumps%2F{brand}/projects?per_page=100&page={page}&include_subgroups=true"
-            )
-            if not items:
+        found: list[str] = []
+        while True:
+            page = self.answer(f"{brand}/?ofs={len(found)}") or ""
+            fresh = [repo for repo in self.REPO_LINK.findall(page) if repo not in found]
+            if not fresh:
                 break
-            for item in items:
-                branch = item.get("default_branch") or ""
-                release = self.BRANCH_RELEASE.search(branch)
-                if not release or int(release.group(1)) < self.MIN_ANDROID:
-                    continue
-                stamp = self.BRANCH_STAMP.search(branch)
-                day = date.fromtimestamp(int(stamp.group(1)) / 1000).isoformat() if stamp else ""
-                found.append((item["id"], branch, int(release.group(1)), day))
+            found += fresh
+        if not found:
+            msg = f"{self.WEB}/{brand}/ lists no repository"
+            raise ValueError(msg)
+        return found
+
+    def dumps(self, repo: str) -> list[tuple[str, str, int, str]]:
+        """(repository, branch, android release, build date) per fresh dump.
+
+        Every branch counts, not the default one alone: a branch is one region's
+        firmware, and each region has its own model code.
+        """
+        found: list[tuple[str, str, int, str]] = []
+        refs = self.answer(f"{repo}/info/refs?service=git-upload-pack") or ""
+        for branch in self.BRANCH_REF.findall(refs):
+            release = self.BRANCH_RELEASE.search(branch)
+            if not release or int(release.group(1)) < self.MIN_ANDROID:
+                continue
+            stamp = self.BRANCH_STAMP.search(branch)
+            day = date.fromtimestamp(int(stamp.group(1)) / 1000).isoformat() if stamp else ""
+            found.append((repo, branch, int(release.group(1)), day))
         return found
 
     # --- step 2: resolve the retail strings ------------------------------
@@ -212,14 +250,14 @@ class FirmwareHarvest:
                 return value
         return ""
 
-    def resolve(self, project: int, ref: str) -> list[tuple[str, str]]:
+    def resolve(self, repo: str, ref: str) -> list[tuple[str, str]]:
         """Every (manufacturer, model) pair this dump can report.
 
         A list rather than one pair because the regional overlay files give a
         phone one model code per market, exactly as Google's catalog does.
         """
         files = {
-            partition: self.file(project, path, ref) for partition, path in self.PROP_PATH.items()
+            partition: self.file(repo, path, ref) for partition, path in self.PROP_PATH.items()
         }
 
         # The first partition that declares the order wins. The inner `break`
@@ -252,18 +290,16 @@ class FirmwareHarvest:
         # Nothing retail in the partitions themselves: oplus defers to the
         # numbered project directory the bootloader selects.
         pairs: list[tuple[str, str]] = []
-        for entry in self.tree(project, self.OVERLAY_DIR, ref):
-            if entry.get("type") != "tree" or not entry["name"].isdigit():
+        for project in self.tree(repo, self.OVERLAY_DIR, ref)[0]:
+            if not project.isdigit():
                 continue
-            for leaf in self.tree(project, f"{self.OVERLAY_DIR}/{entry['name']}", ref):
-                name = leaf.get("name", "")
+            overlay = f"{self.OVERLAY_DIR}/{project}"
+            for name in self.tree(repo, overlay, ref)[1]:
                 if not (
                     name.startswith(self.OVERLAY_PREFIX) and name.endswith(self.OVERLAY_SUFFIX)
                 ):
                     continue
-                props = self.props(
-                    self.file(project, f"{self.OVERLAY_DIR}/{entry['name']}/{name}", ref)
-                )
+                props = self.props(self.file(repo, f"{overlay}/{name}", ref))
                 model = self.pick(props, "odm", "model")
                 manufacturer = self.pick(props, "odm", "manufacturer")
                 if model and manufacturer:
@@ -273,22 +309,42 @@ class FirmwareHarvest:
 
     # --- step 3: the harvest ---------------------------------------------
 
-    def read_dump(self, item: tuple[str, int, str, int, str]) -> list[dict[str, Any]]:
+    def read_dump(self, dump: tuple[str, str, int, str]) -> list[dict[str, Any]]:
         """Return one record per retail model a dump proves."""
-        brand, project, ref, release, day = item
+        repo, ref, release, day = dump
         return [
             {
-                "brand": brand,
+                "brand": self.BRANDS[repo.split("/")[0]],
                 "manufacturer": manufacturer,
                 "code": code,
                 "android": release,
                 "date": day,
-                "project": project,
+                "project": repo,
                 "last_seen": TODAY,
             }
-            for manufacturer, code in self.resolve(project, ref)
+            for manufacturer, code in self.resolve(repo, ref)
             if self.MODEL_SHAPE.fullmatch(code) and not self.MODEL_REJECT.search(code)
         ]
+
+    def read_all(self, read: Callable[[_In], list[_Out]], items: list[_In]) -> list[_Out]:
+        """Apply `read` to every item and join the results; raise when too many are lost."""
+
+        def attempt(item: _In) -> list[_Out] | None:
+            """Read one item, or None when the host does not let it be read."""
+            try:
+                return read(item)
+            except (OSError, HTTPException):
+                return None
+
+        with ThreadPoolExecutor(max_workers=self.WORKERS) as pool:
+            results = list(pool.map(attempt, items))
+        lost = results.count(None)
+        if lost:
+            print(f"  {lost} of {len(items)} could not be read")
+        if lost > len(items) * (1 - self.MIN_READ):
+            msg = f"{lost} of {len(items)} requests for dumps failed"
+            raise OSError(msg)
+        return [record for result in results for record in result or ()]
 
     def records(self) -> list[dict[str, Any]]:
         """One record per (brand, model code) a retail dump has ever proved."""
@@ -305,26 +361,19 @@ class FirmwareHarvest:
             # offline rebuild right after a clean still has every device the
             # last harvest proved. It gains no new ones, which is the honest
             # outcome of having no network.
-            if not self.cache.has(self.PREV_FILE):
+            if not (kept := self.merge([])):
                 self.cache.missing(
                     f"no {self.RECORDS_FILE} in the cache; run once with network access"
                 )
-            return self.store(self.merge([]))
+            return self.store(kept)
 
         try:
-            listed = {brand: self.dumps(brand) for brand in self.BRANDS}
+            repos = [repo for brand in self.BRANDS for repo in self.repos(brand)]
+            dumps = self.read_all(self.dumps, repos)
+            print(f"  {len(repos)} devices, {len(dumps)} dumps on Android {self.MIN_ANDROID}+")
+            records = self.read_all(self.read_dump, dumps)
         except (OSError, ValueError, HTTPException) as exc:
             return self.unanswered(exc)
-
-        wanted: list[tuple[str, int, str, int, str]] = []
-        for brand, fresh in listed.items():
-            wanted += [
-                (brand, project, branch, release, day) for project, branch, release, day in fresh
-            ]
-            print(f"  {brand}: {len(fresh)} dumps on Android {self.MIN_ANDROID}+")
-
-        with ThreadPoolExecutor(max_workers=self.WORKERS) as pool:
-            records = [r for batch in pool.map(self.read_dump, wanted) for r in batch]
 
         # Keep the newest Android release per (brand, code); several dumps of
         # one phone differ only by firmware age.
@@ -336,26 +385,30 @@ class FirmwareHarvest:
                 best[key] = record
 
         print(f"  resolved {len(best)} retail model codes")
+        if not best:
+            return self.unanswered(ValueError("no dump holds a retail model any more"))
         return self.store(self.merge(list(best.values())))
 
     def unanswered(self, exc: Exception) -> list[dict[str, Any]]:
-        """Build from the previous harvest when the dumps API gives no answer.
+        """Build from the previous harvest when the host gives no usable answer.
 
-        A failed request is not an empty listing. An empty listing is upstream
-        saying there are no dumps, and it is merged like any other harvest; a
-        502 or a timeout says nothing at all, so it is treated like `--offline`:
-        what an earlier harvest proved is carried with its sightings unchanged,
-        and RECORD_MAX_AGE_DAYS expires it on the schedule it always had.
+        That is a failure and never an empty harvest: every brand here has
+        dumps, so a host that answers with none has changed, not run out. It is
+        treated like `--offline`: what an earlier harvest proved is carried with
+        its sightings unchanged, and RECORD_MAX_AGE_DAYS expires it on the
+        schedule it always had.
         """
-        print(f"  the dumps API did not answer: {type(exc).__name__} {exc}")
-        if not self.cache.has(self.PREV_FILE):
+        print(f"  the dumps host did not answer: {type(exc).__name__} {exc}")
+        # Nothing to carry covers a set-aside file that is empty, too: an outage
+        # once wrote `[]`, and carrying it takes three brands off the catalog.
+        if not (kept := self.merge([])):
             msg = (
-                f"the dumps API did not answer ({type(exc).__name__}: {exc}) and no "
+                f"the dumps host did not answer ({type(exc).__name__}: {exc}) and no "
                 f"earlier harvest is cached to carry.\nthe cache was left as it was; "
-                f"retry once {self.BASE} answers again."
+                f"retry once {self.WEB} answers again."
             )
             raise SystemExit(msg)
-        return self.store(self.merge([]))
+        return self.store(kept)
 
     # --- step 4: accumulate ----------------------------------------------
 
@@ -376,11 +429,8 @@ class FirmwareHarvest:
         The result is `fresh` plus every device an earlier harvest proved and
         this run did not see again.
 
-        The dumps group is listed newest first and only MAX_PAGES pages deep,
-        so a phone scrolls out of the window as dumps pile up behind it -- we
-        watched OPPOCPH2579 leave one run and come back in the next. Without
-        this a device would silently leave the catalog the week its brand had
-        a busy release season, which is the opposite of what the window means.
+        A dump is taken down or cannot be read now and then, and one harvest
+        in which a phone was not seen is no evidence that it stopped existing.
         A sighting therefore expires on its own schedule, after
         RECORD_MAX_AGE_DAYS, rather than at the end of the run that missed it.
         """

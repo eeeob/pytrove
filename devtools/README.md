@@ -2,9 +2,10 @@
 
 Development-only generators, and the machinery that keeps them honest.
 
-Nothing here ships. `devtools/` is deliberately absent from `pyproject.toml`, so
-installing the library pulls none of it, and the only dependency is a TOML
-reader that Python 3.11 already has:
+Nothing here is installed with the library: the wheel holds `pytrove/` alone,
+and only the source distribution carries this tree. The one dependency is a
+TOML reader that Python 3.11 already has, in a group of its own in
+`pyproject.toml`:
 
 ```sh
 uv sync --group devtools    # installs nothing on 3.11+
@@ -73,12 +74,15 @@ it.
 | ---- | ------------------------------------------------------------------------- | -------------- |
 | 0    | nothing moved                                                             | nothing        |
 | 1    | a source is gone, reshaped, or has failed every run for three runs        | a developer    |
-| 2    | sources are healthy, but something moved                                  | a rebuild      |
+| 10   | sources are healthy, but something moved                                  | a rebuild      |
 | 3    | could not be reached this once (not returned under `--allow-flaky`)       | retry          |
-| 4    | a declaration file is malformed                                           | a developer    |
+| 4    | a declaration file or the lock is malformed                               | a developer    |
+
+No verdict is 2, because `argparse` and `uv run` both exit 2 when the command
+never ran at all.
 
 Over `--all`, the worst code across the tools is returned, not the first
-non-zero one.
+non-zero one, and `--json` prints one list with an entry per tool.
 
 A source that has failed three runs in a row exits 1 even under
 `--allow-flaky`, but does not stop a build from the cache: the exit code says
@@ -166,6 +170,10 @@ watch's URL.
 3. run the tool         reached only if both succeeded
 ```
 
+A check that refuses the build cleans nothing: the stale files are all an
+`--offline` build has until the door opens again. The lock still records when
+each change was found, so the next run that may proceed cleans for it.
+
 Inside step 2 the janitor runs **before** the lock is rewritten. The lock
 records what upstream looked like last time, and the cleaning is decided by
 comparing against it; save it first and the evidence is gone, so every later
@@ -190,7 +198,7 @@ id = "play_catalog"                  # stable; the lock is keyed by it
 url = "https://example.org/devices.csv"
 cache = "play_devices.csv"           # the file the tool reads, under .cache/
 on_change = "delete"                 # delete | merge | keep | warn
-consumed_by = "src/android.py :: AndroidBuilder.codes(); PLAY_URL, PLAY_FILE"
+consumed_by = "src/android.py :: AndroidBuilder.load_play_catalog(); PLAY_URL, PLAY_FILE"
 on_removal = """
 What leaves the output if this source dies, in enough detail that the cost of
 living without it is clear."""
@@ -210,8 +218,31 @@ living without it is clear."""
 harvest), `keep` (never remove automatically — too expensive to rebuild),
 `warn` (say so, touch nothing).
 
-`regex_max_int` and `regex_count` also need a `pattern`. Optional keys:
-`probe_url` (fetch something cheaper than the body to check), `notes`.
+`regex_max_int` and `regex_count` also need a `pattern`. A declared fingerprint
+that finds nothing fails the source like a broken contract: a feed may keep its
+shape and lose every version it listed.
+
+A tool that queries an endpoint once per device, or clones it, has no one body
+to cache. It declares `probe_url`, one representative request, **instead of**
+`url` and `cache`, and its cache as a `[[derived]]` entry. `optional = true` is
+for a source the tool builds without: its failure is reported, and counted, but
+never refuses a build. `notes` can go anywhere.
+
+The keys of `[source.contract]`, beside `kind`:
+
+| key                          | kinds                     | holds when                               |
+| ---------------------------- | ------------------------- | ---------------------------------------- |
+| `must_have_columns`          | `csv`                     | every column is in the header            |
+| `min_rows`                   | `csv`                     | there are at least this many rows        |
+| `min_items`                  | `json_list`, `json_object`| there are at least this many entries     |
+| `item_keys`                  | `json_list`               | each key is on at least one entry        |
+| `object_keys`                | `json_object`             | each key is at the top level             |
+| `must_contain`               | all                       | each literal appears in the body         |
+| `must_match`, `min_matches`  | all                       | the regex matches that many times (1)    |
+| `encoding`                   | all                       | how to decode the body; `utf-8`          |
+
+A `[tool]` table may hold `scratch`, the directories under `.cache/` that must
+never survive a run.
 
 A cache the tool *produces* is a `[[derived]]` instead, which has no URL and
 names its inputs:
@@ -220,11 +251,11 @@ names its inputs:
 [[derived]]
 id = "firmware_records"
 cache = "firmware_records.json"
-derives_from = ["dumps_gitlab_api"]
+derives_from = ["dumps_listing", "dumps_directory"]
 on_change = "merge"
 max_age_days = 30
 record_max_age_days = 730            # for an accumulating cache
-cost = "~126 dumps x 5 files"
+cost = "a few thousand requests at two a second"
 consumed_by = "src/firmware.py :: FirmwareHarvest.records(); RECORDS_FILE"
 ```
 
@@ -256,8 +287,8 @@ a weight, a ceiling, a hand-estimated share.
 [[watch]]
 id = "glibc_versions"
 url = "https://example.org/glibc.json"
-value = 43                           # what the decision currently assumes
-used_by = "pytrove/device_tools/_internal/catalog.py :: LIBC"
+value = 44                           # what the decision currently assumes
+used_by = "src/desktop.py :: DesktopBuilder.LIBC"
 decision = """
 Why this value, and what changing it would mean."""
 
@@ -271,16 +302,19 @@ Why this value, and what changing it would mean."""
 ## The lock
 
 `devtools/<tool>/sources/sources.lock.json` is tracked, and that is not an
-accident: it is the checker's memory. It holds each source's fingerprint, the
-day it last changed, its contract verdict, and the consecutive-failure counter
-the escalation rule rests on. A CI runner is new every day, so unless the
-lock goes back into the repository no counter ever reaches three and no source
-is ever called dead.
+accident: it is the checker's memory. It holds each source's fingerprint, when
+it last changed, its contract verdict, and the consecutive-failure counter the
+escalation rule rests on. A CI runner is new every day, so unless the lock goes
+back into the repository no counter ever reaches three and no source is ever
+called dead. A lock that cannot be read -- conflict markers, usually -- stops
+the run with exit 4 rather than being started afresh over those counters.
 
 Beside it, `sources.last_run.json` holds one thing: the day of the last real
 check, which is how the daily workflow knows whether a tool is due again. It
 is tracked for the same reason, and kept out of the lock so that a diff in the
-lock still means something upstream moved.
+lock still means something upstream moved. A run in which most sources, and at
+least four, could not be reached is not a check: it counts against nobody and
+leaves the day unrecorded, so the tool is due again tomorrow.
 
 Three consecutive failing runs make a source `DEAD` (exit 1), and
 `--allow-flaky` does not waive that: the waiver covers a dropped connection,
@@ -294,9 +328,11 @@ allowed to have, since it is a file and not an import.
 
 Because CI pushes the lock and a runner has no cache to clean, a change CI
 recorded is a change no local janitor acted on. So a cache file must be at
-least as new as the newest change anybody has recorded for its source,
-measured in whole days; an older one is dropped on the next local run with the
-reason printed.
+least as new as the newest change anybody has recorded for its source, or, for
+a `[[derived]]` cache, for any source it is built from; an older one is cleaned
+by its policy on the next local run with the reason printed. The exception is a
+derived cache with a failing source: whatever its age, it stays until there is
+something to rebuild it from.
 
 ---
 
@@ -322,8 +358,9 @@ an escalation from the day the lock recorded the failures beginning
 
 ## `_preflight`, module by module
 
-Each depends only on those above it. `enums.py`, `layout.py` and `models.py`
-import nothing from the package, so any of them can be read first and alone.
+Each depends only on those above it. `enums.py` and `layout.py` import nothing
+from the package and `models.py` only the vocabulary, so any of them can be
+read first.
 
 ```
 enums.py        the vocabulary: every closed set of values
@@ -348,8 +385,8 @@ or `gone`; the last two are fatal, `flaky` is transient, the rest are clear.
 ## Tests
 
 ```sh
-pytest tests/devtools/preflight/test_preflight.py          # the machinery and the folder contract
-pytest tests/devtools/device_catalogs/test_device_catalogs.py    # the catalogs tool's own logic
+pytest tests/devtools/preflight          # the machinery, whole runs of it, and the folder contract
+pytest tests/devtools/device_catalogs    # the catalogs tool's own logic
 pytest tests/devtools/tg_points/test_tg_points.py   # the tg_points tool's own logic
 pytest tests/tools/device/test_devices_data.py   # the generated data, against its sources
 ```

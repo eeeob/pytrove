@@ -10,7 +10,7 @@ from concurrent.futures import ThreadPoolExecutor
 from typing import TYPE_CHECKING, ClassVar
 
 if TYPE_CHECKING:
-    from collections.abc import Iterable
+    from collections.abc import Iterable, Iterator
 
     from .cache import Cache
 
@@ -48,6 +48,7 @@ class DmiHarvest:
     #: removed -- it is somebody else's rate limit -- but it can be stated and
     #: it can be bounded, so a badly throttled run stops instead of quietly
     #: producing a thinner catalogue. Normal loss is well under one percent.
+    #: Held per vendor group: a whole vendor is less than a tenth of the sample.
     MIN_READ: ClassVar[float] = 0.90
 
     PATHS_FILE: ClassVar[str] = "dmi_paths.txt"
@@ -138,6 +139,12 @@ class DmiHarvest:
         self.cache.wipe(self.CLONE_DIR)
 
         paths = listing.splitlines()
+        if not any(self.probes(paths)):
+            msg = (
+                f"none of {len(paths)} paths in {self.REPO} is "
+                f"<Category>/<Vendor>/<Family>/<Model>/<probe id> any more; nothing was written."
+            )
+            raise SystemExit(msg)
         self.cache.write_lines(self.PATHS_FILE, paths)
         print(f"  {len(paths)} probe paths")
         return paths
@@ -145,34 +152,49 @@ class DmiHarvest:
     @staticmethod
     def git(*args: str) -> str:
         """Run `git` with `args` and return its decoded standard output."""
-        done = subprocess.run(["git", *args], check=True, capture_output=True)
+        try:
+            done = subprocess.run(["git", *args], check=True, capture_output=True)
+        except FileNotFoundError:
+            msg = "the DMI harvest clones a repository and needs git on the PATH"
+            raise SystemExit(msg) from None
+        except subprocess.CalledProcessError as exc:
+            msg = f"git {args[0]} failed: {exc.stderr.decode('utf-8', 'replace').strip()}"
+            raise SystemExit(msg) from exc
         return done.stdout.decode("utf-8", "replace")
 
     # --- step 2: which probes to read ------------------------------------
 
+    @classmethod
+    def probes(cls, paths: Iterable[str]) -> Iterator[tuple[str, str, str]]:
+        """Yield (vendor, model, path) for every path that is a PC probe we weigh."""
+        for path in paths:
+            parts = path.split("/")
+            if (
+                len(parts) == cls.PATH_DEPTH
+                and parts[0] in cls.CATEGORIES
+                and parts[1] in cls.VENDORS
+            ):
+                yield parts[1], parts[3], path
+
     def sample(self, paths: Iterable[str]) -> list[tuple[str, str]]:
         """Pick one probe per distinct (vendor, model) folder.
 
-        Probes are spread evenly across each vendor's models rather than
-        taking the first N alphabetically.
+        Probes are spread evenly across each vendor's models, first to last.
+        A fixed stride cut off at `SAMPLES` never reached the end of the
+        alphabet, and that is where the notebooks are.
         """
         seen: set[tuple[str, str]] = set()
         per_folder: dict[str, list[str]] = collections.defaultdict(list)
 
-        for path in paths:
-            parts = path.split("/")
-            if len(parts) != self.PATH_DEPTH or parts[0] not in self.CATEGORIES:
-                continue
-            vendor, model = parts[1], parts[3]
-            if vendor not in self.VENDORS or (vendor, model) in seen:
-                continue
-            seen.add((vendor, model))
-            per_folder[vendor].append(path)
+        for vendor, model, path in self.probes(paths):
+            if (vendor, model) not in seen:
+                seen.add((vendor, model))
+                per_folder[vendor].append(path)
 
         wanted: list[tuple[str, str]] = []
         for vendor, vendor_paths in sorted(per_folder.items()):
-            step = max(1, len(vendor_paths) // self.SAMPLES)
-            wanted += [(vendor, p) for p in sorted(vendor_paths)[::step][: self.SAMPLES]]
+            models, count = sorted(vendor_paths), min(len(vendor_paths), self.SAMPLES)
+            wanted += [(vendor, models[i * len(models) // count]) for i in range(count)]
 
         print(f"  sampling {len(wanted)} probes across {len(per_folder)} vendor folders")
         return wanted
@@ -211,11 +233,13 @@ class DmiHarvest:
             f"  read {len(records)} of {len(wanted)} probes"
             + (f" ({lost} unreachable)" if lost else "")
         )
-        if wanted and len(records) < len(wanted) * self.MIN_READ:
+        asked = collections.Counter(self.VENDORS[vendor] for vendor, _ in wanted)
+        read = collections.Counter(record["vendor"] for record in records)
+        short = [f"{v} {read[v]}/{n}" for v, n in asked.items() if read[v] < n * self.MIN_READ]
+        if short or not wanted:
             msg = (
-                f"only {len(records)} of {len(wanted)} DMI probes could be read "
-                f"({len(records) / len(wanted):.0%}, floor "
-                f"{self.MIN_READ:.0%}).\nraw.githubusercontent is rate limiting "
+                f"too few DMI probes could be read: {', '.join(short) or 'none was found'} "
+                f"(floor {self.MIN_READ:.0%}).\nraw.githubusercontent is rate limiting "
                 f"this run; nothing was written. retry later."
             )
             raise SystemExit(msg)

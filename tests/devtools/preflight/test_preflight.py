@@ -14,6 +14,7 @@ report says the sources are fine. That one makes the omission a failure.
 from __future__ import annotations as _annotations
 
 import ast
+import io
 import json
 import os
 import re
@@ -21,7 +22,8 @@ import socket
 import sys
 import time
 import urllib.error
-from datetime import date, timedelta
+import urllib.request
+from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, NoReturn
 
@@ -260,6 +262,48 @@ def test_a_registry_rejects_an_unknown_key(tmp_path: Path, monkeypatch: pytest.M
         _registry.load("fake_tool")
 
 
+SOURCE_BLOCK = (
+    '[[source]]\nid = "x"\nurl = "https://example.com/a"\n'
+    'cache = "a"\nconsumed_by = "x"\non_removal = "x"\n'
+)
+
+
+@pytest.mark.parametrize(
+    "body,complaint",
+    [
+        (SOURCE_BLOCK.replace("[[source]]", "[[sources]]"), "unknown top-level"),
+        (SOURCE_BLOCK.replace("[[source]]", "[source]"), "must be written as"),
+        (SOURCE_BLOCK + "cost = 1\n", "unknown key"),
+        (SOURCE_BLOCK + "notes = 1\n", "notes must be a string"),
+        (SOURCE_BLOCK + "contract = 1\n", "contract must be a table"),
+        (SOURCE_BLOCK + 'optional = "yes"\n', "optional must be true or false"),
+        ("tool = 1\n" + SOURCE_BLOCK, "tool must be a table"),
+        ('[tool]\nscratch = "dir"\n' + SOURCE_BLOCK, "scratch must be a list"),
+        (
+            SOURCE_BLOCK + '[source.contract]\nkind = "text"\nmust_contain = "x"\n',
+            "must_contain must be a list",
+        ),
+        (SOURCE_BLOCK + '[source.contract]\nkind = "csv"\nmin_rows = "many"\n', "min_rows must be"),
+        (SOURCE_BLOCK + '[source.contract]\nkind = "csv"\nmin_rows = true\n', "min_rows must be"),
+        (SOURCE_BLOCK + '[source.contract]\nkind = "text"\nmust_match = 5\n', "must_match must be"),
+        (SOURCE_BLOCK + '[source.contract]\nkind = "yaml"\n', "known: "),
+        ("\xff", "utf-8"),
+    ],
+)
+def test_a_declaration_that_would_be_misread_is_refused(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, body: str, complaint: str
+) -> None:
+    # A misspelled table or a bare string used to drop the promise without a
+    # word, and a wrong type was a traceback the workflow read as a dead source.
+    path = tmp_path / "fake_tool" / Layout.SOURCES / Layout.REGISTRY_FILE
+    path.parent.mkdir(parents=True)
+    path.write_bytes(body.encode("latin-1"))
+    monkeypatch.setattr(Layout, "TOOLS_DIR", tmp_path)
+
+    with pytest.raises(_registry.RegistryError, match=re.escape(complaint)):
+        _registry.load("fake_tool")
+
+
 # ============================ the layering ============================
 #
 # The package map in `_preflight/__init__.py` promises an order: "read down
@@ -468,9 +512,10 @@ def test_csv_rows_counts_data_rows_not_the_header() -> None:
 
 
 def test_an_unusable_body_yields_no_fingerprint_rather_than_an_error() -> None:
-    # A fingerprint is a comparison aid. A malformed body has already failed
-    # its contract, which is the loud signal; this must not add a second.
+    # What no value means is `Checker`'s to say; see `test_flight.py`.
     assert FingerprintValue.of(Fingerprint(kind=FingerprintKind.JSON_LEN), b"not json") is None
+    count = Fingerprint(kind=FingerprintKind.REGEX_COUNT, pattern="x")
+    assert FingerprintValue.of(count, b"none of them") is None
     assert FingerprintValue.of(None, b"anything") is None
 
 
@@ -485,6 +530,8 @@ def test_an_unusable_body_yields_no_fingerprint_rather_than_an_error() -> None:
         (urllib.error.HTTPError("u", 429, "slow down", {}, None), State.FLAKY),
         (urllib.error.HTTPError("u", 403, "forbidden", {}, None), State.FLAKY),
         (urllib.error.HTTPError("u", 503, "down", {}, None), State.FLAKY),
+        (urllib.error.HTTPError("u", 521, "origin down", {}, None), State.FLAKY),
+        (urllib.error.HTTPError("u", 400, "bad request", {}, None), State.CONTRACT_BROKEN),
         (urllib.error.HTTPError("u", 304, "same", {}, None), State.OK),
         (urllib.error.URLError(TimeoutError("timed out")), State.FLAKY),
         (urllib.error.URLError(socket.gaierror("no dns")), State.FLAKY),
@@ -517,6 +564,45 @@ def test_a_mostly_unreachable_run_blames_the_network_not_the_sources() -> None:
     assert Checker.network(flaky + fine) == Health.DEGRADED
     assert Checker.network(fine + flaky[:1]) == Health.OK
     assert Checker.network([]) == Health.OK
+    # Two dead feeds out of three are two dead feeds, not an outage: called an
+    # outage every run, neither would ever be counted to three.
+    assert Checker.network(flaky[:2] + fine[:1]) == Health.OK
+
+
+def test_an_outage_neither_counts_against_a_source_nor_acquits_it(tmp_path: Path) -> None:
+    sources = [Source(id=f"s{i}", url="u", cache=f"c{i}") for i in range(5)]
+    path = tmp_path / "sources.lock.json"
+    failing = {"state": State.FLAKY, "consecutive": 4, "since": "2026-10-26"}
+    entries = {s.id: {} for s in sources} | {"s0": {Lock.FAILING: failing}}
+    path.write_text(json.dumps({"lock_schema": 1, "sources": entries}), encoding="utf-8")
+    registry, lock = _registry_for(tmp_path, *sources), Lock(path)
+
+    report = Checker(registry, lock, prober=_DownProber()).run()
+
+    assert report.network == Health.DEGRADED
+    assert [v.consecutive for v in report.verdicts] == [4, 0, 0, 0, 0]
+    assert report.exit_code(allow_flaky=True) == Exit.DEAD
+    rebuilt = lock.rebuild(registry, list(report.verdicts))["sources"]
+    assert rebuilt["s0"][Lock.FAILING]["since"] == "2026-10-26"
+
+
+@pytest.mark.parametrize("length,state", [("4", State.OK), ("400", State.FLAKY), (None, State.OK)])
+def test_a_body_cut_short_is_not_an_answer(
+    monkeypatch: pytest.MonkeyPatch, length: str | None, state: State
+) -> None:
+    # Half a feed still parses as a smaller one: it would be recorded as a
+    # change and cost a good cache.
+    class _Response(io.BytesIO):
+        status = 200
+        headers = {"Content-Length": length} if length else {}
+
+    monkeypatch.setattr(urllib.request, "urlopen", lambda *_a, **_k: _Response(b"body"))
+    monkeypatch.setattr(Prober, "BACKOFF", 0)
+
+    verdict = Prober().probe(Source(id="s", url="https://example.org"))
+
+    assert verdict.state == state
+    assert verdict.attempts == (Prober.ATTEMPTS if state is State.FLAKY else 1)
 
 
 # =============================== the gate ===============================
@@ -593,6 +679,25 @@ def test_the_lock_is_written_only_when_its_content_differs(tmp_path: Path) -> No
 
     assert lock.save(lock.rebuild(registry, [verdict], today="2026-01-01"))
     assert not lock.save(lock.rebuild(registry, [verdict], today="2026-01-01"))
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "<<<<<<< HEAD\n{}\n",
+        "[]",
+        '{"sources": null}',
+        '{"sources": {"s": 1}}',
+        "\xff",
+    ],
+)
+def test_a_lock_that_cannot_be_read_stops_the_run(tmp_path: Path, text: str) -> None:
+    # Starting afresh would write over every failure counter in it.
+    path = tmp_path / "sources.lock.json"
+    path.write_bytes(text.encode("latin-1"))
+
+    with pytest.raises(_registry.RegistryError, match="restore it from git"):
+        Lock(path)
 
 
 def test_an_ok_run_carries_the_entry_forward_untouched(tmp_path: Path) -> None:
@@ -881,15 +986,27 @@ def test_a_cache_older_than_a_change_someone_else_recorded_is_dropped(tmp_path: 
 
 
 def test_a_cache_fetched_on_the_day_of_the_change_is_kept(tmp_path: Path) -> None:
-    # Whole days, matching the lock's own granularity: the run that found the
-    # change is also the run that refetched, so same-day is current.
+    # A lock written before changes were timed holds a bare UTC day, which
+    # cannot say which came first; the benefit of the doubt saves a download.
     source, path = _cached(tmp_path, fetched_days_ago=0)
-    verdict = Verdict(source_id="s", state=State.OK, recorded_change=date.today().isoformat())
+    today = datetime.now(timezone.utc).date().isoformat()
+    verdict = Verdict(source_id="s", state=State.OK, recorded_change=today)
 
     actions = Janitor(_registry_for(tmp_path, source)).run(_report_with(verdict))
 
     assert not any(a.verb is Verb.DELETED for a in actions)
     assert path.exists()
+
+
+@pytest.mark.parametrize("minutes,kept", [(-1, True), (1, False)])
+def test_a_timed_change_is_compared_to_the_minute(tmp_path: Path, minutes: int, kept: bool) -> None:
+    source, path = _cached(tmp_path, fetched_days_ago=0)
+    moved = datetime.now(timezone.utc) + timedelta(minutes=minutes)
+    verdict = Verdict(source_id="s", state=State.OK, recorded_change=moved.isoformat())
+
+    Janitor(_registry_for(tmp_path, source)).run(_report_with(verdict))
+
+    assert path.exists() is kept
 
 
 def test_a_source_that_never_moved_keeps_its_cache_for_ever(tmp_path: Path) -> None:
@@ -1432,6 +1549,25 @@ def test_the_scheduled_run_checks_sources_and_never_builds() -> None:
     assert "-m devtools._preflight" in text
     assert not re.search(r"-m devtools\.(?!_preflight)", text)
     assert "-m devtools " not in text
+
+
+def test_the_workflow_reads_a_command_that_never_ran_as_a_failure() -> None:
+    # argparse and `uv run` exit 2 without checking anything, so no verdict may
+    # share that number, and the workflow has to know the numbers there are.
+    cases = set(re.findall(r"^\s+(\d+)\)$", _workflow(), re.M))
+
+    assert 2 not in set(Exit)
+    # UNREACHABLE is never returned under the workflow's --allow-flaky.
+    assert cases == {str(int(code)) for code in Exit if code is not Exit.UNREACHABLE}
+
+
+def test_the_workflow_names_only_flags_the_parser_knows() -> None:
+    _cli.Cli.parser().parse_args(["--all", "--due", "--allow-flaky"])
+    _cli.Cli.parser().parse_args(["--tool", "a b", "--allow-flaky"])
+    text = _workflow()
+
+    assert "target=(--all --due)" in text and 'target=(--tool "$TOOL")' in text
+    assert '"${target[@]}" --allow-flaky' in text
 
 
 def test_the_scheduled_run_keeps_the_counter_it_depends_on() -> None:
@@ -2316,6 +2452,16 @@ def test_what_a_rebuild_or_a_retry_handles_is_not_marked(tmp_path: Path) -> None
     assert "no manual action needed" in text
 
 
+def test_a_url_that_is_only_down_is_not_called_a_rule_that_moved(tmp_path: Path) -> None:
+    down = {"state": State.FLAKY, "consecutive": 3, "error": "HTTP 502"}
+    rule = _models.Citation(id="rule", url="u", anchors=("x",))
+    registry = _registry_for(tmp_path, citations=(rule,), watches=(_watch(id="w"),))
+
+    report = _manual_report(*(Verdict(source_id=i, **down) for i in ("rule", "w")))
+
+    assert [e["do"] for e in ManualAction.items(report, registry)] == [ManualAction.UNREAD] * 2
+
+
 def test_the_marked_rows_are_the_listed_entries(tmp_path: Path) -> None:
     # One source of truth for both, so the table and the list cannot disagree.
     registry = _manual_registry(tmp_path)
@@ -2335,7 +2481,7 @@ def test_the_json_report_carries_the_same_manual_actions(tmp_path: Path) -> None
     registry = _manual_registry(tmp_path)
     report = _manual_report(Verdict(source_id="w", state=State.CHANGED, was=43, now=44))
 
-    data = json.loads(JsonReport.render(report, registry))
+    data = JsonReport.build(report, registry)
 
     assert data["manual"] == ManualAction.items(report, registry)
     assert {k: data["manual"][0][k] for k in ("id", "kind", "do", "where")} == {

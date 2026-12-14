@@ -59,20 +59,20 @@ jobs:
           TOOL: ${{ inputs.tool }}
         run: |
           # A tool named by hand is checked now; the scheduled run checks only what is due.
-          target="--all --due"
-          if [ -n "$TOOL" ]; then target="--tool $TOOL"; fi
+          target=(--all --due)
+          if [ -n "$TOOL" ]; then target=(--tool "$TOOL"); fi
           set +e
           # `--only-group devtools`: the checker's own dependencies and nothing
           # else; the library is deliberately not installed, because the checker
           # reads declarations and never imports a tool.
-          uv run --only-group devtools python -m devtools._preflight $target --allow-flaky | tee preflight.txt
+          uv run --only-group devtools python -m devtools._preflight "${target[@]}" --allow-flaky | tee preflight.txt
           code=${PIPESTATUS[0]}
           set -e
           echo "code=$code" >> "$GITHUB_OUTPUT"
 
       - name: Keep the report
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: preflight-report
           path: preflight.txt
@@ -100,7 +100,8 @@ jobs:
           git push origin "HEAD:$GITHUB_REF_NAME"
 
       # The exit code is the whole verdict, which is why nothing here parses a
-      # report to second-guess it.
+      # report to second-guess it. A 2 is not among them: that is `uv` or argparse
+      # refusing the command, so no source was checked.
       - name: What the exit code means
         if: always()
         env:
@@ -109,7 +110,7 @@ jobs:
           case "$CODE" in
             0)
               echo "no source moved and nothing needs a developer" ;;
-            2)
+            10)
               echo "::notice::a source moved -- see the report; a rebuild is worthwhile" ;;
             1)
               echo "::error::a source is gone, has changed shape, or has failed three runs in a row"

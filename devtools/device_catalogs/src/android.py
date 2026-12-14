@@ -26,8 +26,11 @@ class ApiLevel(NamedTuple):
     """One Android API level, from source.android.com."""
 
     api: int
+    """The SDK level."""
     android: str
+    """The Android version people know it by."""
     released: str
+    """The day it was released."""
 
 
 class AndroidBuilder(Builder):
@@ -164,7 +167,7 @@ class AndroidBuilder(Builder):
         r"\b(watch|slate|pixelbook|pixel c|book|buds|tab\d*|tablet|pad\d*)\b", re.I
     )
     #: What a plausible Build.MODEL looks like.
-    MODEL_CODE: ClassVar[re.Pattern[str]] = re.compile(r"[A-Za-z0-9 ._+-]{3,32}")
+    MODEL_CODE: ClassVar[re.Pattern[str]] = re.compile(r"[A-Za-z0-9 ._+()-]{3,32}")
     #: Generic-system-image names that Google's catalog does carry but no retail
     #: handset reports: it lists "Xiaomi for arm64" for the Xiaomi 14 Ultra and
     #: the MIX Fold 4, and "MSM8996 for arm64" for the HTC 10. A phone sends its
@@ -184,11 +187,8 @@ class AndroidBuilder(Builder):
         "fold": " Fold",
     }
 
-    #: Regional codename and name tails in the Xiaomi tracker, which lists the
-    #: same phone once per market.
-    XIAOMI_REGION_CODE: ClassVar[re.Pattern[str]] = re.compile(
-        r"_(eea|in|ru|tr|tw|id|jp|kr|global)(_global)?$"
-    )
+    #: The regional tail of a name in the Xiaomi tracker, which lists the same
+    #: phone once per market.
     XIAOMI_REGION_NAME: ClassVar[re.Pattern[str]] = re.compile(
         r"\s+(China|Global|EEA|India|Russia|Taiwan|Japan|Korea|Indonesia|Turkey|NFC|TD|LTE)$"
     )
@@ -217,7 +217,15 @@ class AndroidBuilder(Builder):
 
     @classmethod
     def sdk_of_android(cls, android: str) -> int | None:
-        """Return the SDK level of an Android release, or None if unknown."""
+        """Return the SDK level of an Android release, or None for one out of scope.
+
+        A release newer than the table stops the build. Dropped like an old
+        one, the first phones to ship it would be the ones to leave the catalog.
+        """
+        newest = cls.API_LEVELS[-1].android
+        if int(android) > int(newest):
+            msg = f"a firmware ships Android {android} and API_LEVELS ends at {newest}; add the row"
+            raise SystemExit(msg)
         return next((e.api for e in cls.API_LEVELS if e.android == android), None)
 
     @classmethod
@@ -305,13 +313,22 @@ class AndroidBuilder(Builder):
     def model_codes(self, brand: str, name: str) -> list[str]:
         """Every Build.MODEL Google lists for this phone.
 
-        Sources disagree on the "5G" suffix, so the name is tried as given,
-        with it, and without it.
+        Sources disagree on the "5G" suffix, on "+" against "plus" and on
+        whether the brand is part of the name, so each spelling is tried.
+
+        Google also lists some codes under another phone's name beside their
+        own, and those belong to the phone they spell: "motorola edge 30 pro"
+        is not a ThinkPhone.
         """
-        key = normalize(name)
-        for candidate in (key, key + " 5g", key.replace(" 5g", "").strip()):
-            if (brand, candidate) in self.play:
-                return sorted(self.play[(brand, candidate)])
+        given = normalize(name)
+        for key in (given, given.replace("+", " plus"), f"{brand} {given}"):
+            for candidate in (key, key + " 5g", key.replace(" 5g", "").strip()):
+                if codes := self.play.get((brand, candidate)):
+                    return sorted(
+                        code
+                        for code in codes
+                        if normalize(code) == candidate or (brand, normalize(code)) not in self.play
+                    )
         return []
 
     def sdk_range(self, released: str, max_sdk: int, upgrades: int | None = None) -> list[str]:
@@ -335,7 +352,12 @@ class AndroidBuilder(Builder):
         source: str,
         upgrades: int | None = None,
     ) -> bool:
-        """Record every regional variant of one phone. False when nothing matched."""
+        """Record every regional variant of one phone. False when nothing matched.
+
+        A code two phones lay claim to stays with the first, unless the second
+        is the one Google names it: a "5G" tried and dropped by `model_codes`
+        reaches the codes of the 4G phone, which has an entry of its own.
+        """
         if self.SKIP.search(name):
             return False
 
@@ -348,6 +370,10 @@ class AndroidBuilder(Builder):
         added = False
         for code in codes:
             if not self.MODEL_CODE.fullmatch(code) or self.CODE_REJECT.search(code):
+                continue
+            named = normalize(self.play_names[(brand, code)]) == normalize(name)
+            if manufacturer + code in self.devices and not named:
+                added = True
                 continue
             self.devices[manufacturer + code] = {
                 # `model` is what the client sends; the two parts it is built
@@ -418,29 +444,51 @@ class AndroidBuilder(Builder):
             )
             namer: Callable[[str], str] = getattr(self, namer_name)
             matched = 0
+            unmatched: list[str] = []
             for cycle in data:
                 released = cycle.get("releaseDate") or ""
                 if not released or released < self.MIN_RELEASE:
                     continue
+                name = namer(cycle["cycle"])
                 if self.add(
                     brand,
-                    namer(cycle["cycle"]),
+                    name,
                     released,
                     self.sdk_at(min(self.horizon(cycle), TODAY)),
                     f"endoflife.date/{product} + play catalog",
                     self.upgrades(cycle),
                 ):
                     matched += 1
+                elif not self.SKIP.search(name):
+                    unmatched.append(name)
             print(f"  {product}: {matched} families")
+            self.report_unmatched(unmatched)
+
+    @staticmethod
+    def report_unmatched(names: list[str]) -> None:
+        """Name the phones a source dates and Google's catalog does not spell that way.
+
+        Most were never certified for Google Play; a new one may be a spelling
+        `model_codes` should learn.
+        """
+        if names:
+            print(f"    not in the Play catalog: {', '.join(sorted(names))}")
 
     def add_xiaomi(self) -> None:
         """Xiaomi, Redmi and POCO, from the firmware tracker.
 
         latest.yml carries only the newest firmware per codename and region, so
-        it gives a verified top Android version but no release date: the
-        regional codenames are grouped, the highest shipped version becomes the
-        ceiling, and the floor is XIAOMI_BACK levels below it with a synthetic
-        date taken from the API level table.
+        it gives a verified top Android version but no release date: the highest
+        version shipped under a marketing name becomes its ceiling, and the
+        floor is XIAOMI_BACK levels below it with a synthetic date taken from
+        the API level table.
+
+        Grouped by name and not by codename, because one codename is sold as
+        several phones: marble is a Redmi Note 12 Turbo in China and a POCO F5
+        everywhere else, and a region may name two, as "Redmi K90 / POCO F8 Pro"
+        does. The regions also differ in what they were given. A part cut short,
+        like the "Pro" of "POCO X4 GT / Pro", is not completed by guessing: it
+        matches nothing and is reported.
         """
         latest = self.parse_flat_yaml(
             self.cache.fetch_text(
@@ -454,32 +502,32 @@ class AndroidBuilder(Builder):
         )
 
         families: dict[str, dict[str, Any]] = collections.defaultdict(
-            lambda: {"android": 0, "date": "", "name": ""}
+            lambda: {"android": 0, "date": ""}
         )
 
         for entry in latest:
             if entry.get("branch") != self.XIAOMI_BRANCH or not entry.get("codename"):
                 continue
-            family = families[self.XIAOMI_REGION_CODE.sub("", entry["codename"])]
             try:
                 major = int(str(entry.get("android") or "0").split(".")[0])
             except ValueError:
                 continue
-            family["android"] = max(family["android"], major)
-            family["date"] = max(family["date"], entry.get("date") or "")
-            if not family["name"]:
-                raw = codenames.get(entry["codename"]) or entry.get("name") or ""
-                family["name"] = self.XIAOMI_REGION_NAME.sub("", raw).split("/")[0].strip()
+            raw = codenames.get(entry["codename"]) or entry.get("name") or ""
+            for name in self.XIAOMI_REGION_NAME.sub("", raw).split("/"):
+                if name.strip():
+                    family = families[name.strip()]
+                    family["android"] = max(family["android"], major)
+                    family["date"] = max(family["date"], entry.get("date") or "")
 
         matched = 0
-        for family in families.values():
-            if family["date"] < self.MIN_RELEASE or not family["name"]:
+        unmatched: list[str] = []
+        for name, family in sorted(families.items()):
+            if family["date"] < self.MIN_RELEASE:
                 continue
             max_sdk = self.sdk_of_android(str(family["android"]))
             if max_sdk is None:
                 continue
 
-            name = family["name"]
             brand = next(
                 (b for b in self.XIAOMI_BRANDS if name.lower().startswith(b)),
                 self.XIAOMI_BRANDS[-1],
@@ -493,7 +541,10 @@ class AndroidBuilder(Builder):
                 "miui-updates-tracker + play catalog",
             ):
                 matched += 1
+            elif not self.SKIP.search(name):
+                unmatched.append(name)
         print(f"  xiaomi: {matched} families")
+        self.report_unmatched(unmatched)
 
     def add_firmware_brands(self) -> None:
         """OPPO, realme and vivo, from stock firmware.
@@ -502,23 +553,24 @@ class AndroidBuilder(Builder):
         on it, but carries no launch date, so the floor is derived from the
         ceiling the way Xiaomi's is. The code is turned back into a marketing
         name through Google's catalog, which then expands it to every regional
-        variant -- the dump only ever covers the market it was pulled from.
+        variant -- the dump only ever covers the market it was pulled from. The
+        newest release any of those variants proves is the phone's ceiling.
         """
-        records = FirmwareHarvest(self.cache).records()
         wrong: set[tuple[str, str]] = set()
-        done: set[tuple[str, str]] = set()
+        ceilings: dict[tuple[str, str], int] = {}
         matched = 0
 
-        for record in records:
+        for record in FirmwareHarvest(self.cache).records():
             brand = normalize(record["brand"])
             expected = self.MANUFACTURER.get(brand)
             if expected and record["manufacturer"] != expected:
                 wrong.add((record["manufacturer"], expected))
 
-            name = self.play_names.get((brand, record["code"]))
-            if not name or (brand, name) in done:
-                continue
-            max_sdk = self.sdk_of_android(str(record["android"]))
+            if name := self.play_names.get((brand, record["code"])):
+                ceilings[(brand, name)] = max(ceilings.get((brand, name), 0), record["android"])
+
+        for (brand, name), android in ceilings.items():
+            max_sdk = self.sdk_of_android(str(android))
             if max_sdk is None:
                 continue
 
@@ -530,7 +582,6 @@ class AndroidBuilder(Builder):
                 max_sdk,
                 "dumps.tadiphone.dev firmware + play catalog",
             ):
-                done.add((brand, name))
                 matched += 1
 
         if wrong:
@@ -557,10 +608,15 @@ class AndroidBuilder(Builder):
     )
 
     NOTES: ClassVar[tuple[str, ...]] = (
-        f"Devices released before {MIN_RELEASE} are excluded.",
         (
-            f"Allowed SDKs run from the API level current at release up to "
-            f"min(latest, launch + {MAX_OS_UPGRADES}, API level at support end)."
+            f"Samsung, Google, OnePlus and Motorola phones released before {MIN_RELEASE} are "
+            f"excluded. For the brands below, released is the date of the Android version "
+            f"their firmware proves, not the phone's own."
+        ),
+        (
+            f"Allowed SDKs run from the API level current at release up to the lowest of the "
+            f"latest, the API level at support end, and launch plus the upgrades the support "
+            f"window allows ({MAX_OS_UPGRADES} where no window is published)."
         ),
         (
             "Xiaomi, Redmi, POCO, OPPO, realme and vivo carry exactly one SDK each: the one "
@@ -611,6 +667,13 @@ class AndroidBuilder(Builder):
         self.add_eol_families()
         self.add_xiaomi()
         self.add_firmware_brands()
+
+        # Every brand here has a share of the draw, so one that matched nothing
+        # is a source that stopped fitting the others, never a brand that left.
+        absent = sorted(self.MANUFACTURER.keys() - {d["brand"] for d in self.devices.values()})
+        if absent:
+            msg = f"no device matched for {', '.join(absent)}; a source no longer fits the rest"
+            raise SystemExit(msg)
 
         return [
             Catalog(

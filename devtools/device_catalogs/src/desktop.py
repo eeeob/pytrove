@@ -109,8 +109,8 @@ class DesktopBuilder(Builder):
     #: reports its version and a Linux one does not.
     KERNELS: ClassVar[tuple[Share, ...]] = (
         Share("Linux", 970),
-        Share("FreeBSD 14.3-RELEASE", 2),
-        Share("FreeBSD 15.0-RELEASE", 1),
+        Share("FreeBSD 14.5-RELEASE", 2),
+        Share("FreeBSD 15.1-RELEASE", 1),
     )
 
     #: Every XDG_CURRENT_DESKTOP part is kept, so these are the values whole.
@@ -159,13 +159,24 @@ class DesktopBuilder(Builder):
         Share("X11", 33),
         Share("Xwayland", 5),
     )
+    #: Desktops that run on one display server only: sessions of the old X11
+    #: shells, and compositors that are Wayland servers themselves. The client
+    #: asks whether the session is Wayland before it asks about X11, so the
+    #: missing pairings are strings no machine sends.
+    ONE_SERVER: ClassVar[dict[str, frozenset[str]]] = {
+        "Unity": frozenset({"X11"}),
+        "LXDE": frozenset({"X11"}),
+        "Hyprland": frozenset({"Wayland", "Xwayland"}),
+        "sway": frozenset({"Wayland", "Xwayland"}),
+        "COSMIC": frozenset({"Wayland", "Xwayland"}),
+    }
     #: The empty name is not a gap: GetLibcVersion returns nothing outside
     #: glibc, and SystemVersionPretty then omits the libc part entirely, so a
     #: musl distribution reports "Linux GNOME Wayland". lib_base's "libc"
     #: fallback is unreachable -- the name is only ever empty when the version
     #: is too -- so no "libc X.Y" string is generated.
     LIBC: ClassVar[tuple[Share, ...]] = (
-        Share("glibc 2.35", 14),
+        Share("glibc 2.35", 12),
         Share("glibc 2.36", 8),
         Share("glibc 2.37", 4),
         Share("glibc 2.38", 6),
@@ -174,6 +185,7 @@ class DesktopBuilder(Builder):
         Share("glibc 2.41", 12),
         Share("glibc 2.42", 14),
         Share("glibc 2.43", 12),
+        Share("glibc 2.44", 2),
         Share("", 3),
     )
     #: Divides the four-factor product into readable weights.
@@ -185,10 +197,15 @@ class DesktopBuilder(Builder):
     # FinalizeDeviceModel's "Desktop".
     LINUX_VIRT: ClassVar[tuple[Share, ...]] = (
         Share("KVM", 7),
-        Share("ORACLE", 3),
         Share("VMWARE", 3),
         Share("QEMU", 2),
-        Share("MICROSOFT", 2),
+    )
+    #: Virtual machines whose firmware names them in a string short enough to
+    #: pass, so either OS reports it and the fallback above, which would say
+    #: ORACLE and MICROSOFT, is never reached: VirtualBox and Hyper-V.
+    PC_VIRT: ClassVar[tuple[Share, ...]] = (
+        Share("VirtualBox", 3),
+        Share("Virtual Machine", 2),
     )
     # The only strings ChassisTypeToString can return, minus "Desktop" which is
     # already in the pool as the FinalizeDeviceModel fallback. Notebook and
@@ -244,7 +261,11 @@ class DesktopBuilder(Builder):
             "https://repology.org/api/v1/project/glibc -- glibc versions behind the LIBC table (read by hand, not fetched)",
         ],
         "notes": [
-            "Version strings are every combination of kernel, desktop environment, session type and libc.",
+            (
+                "Version strings are every combination of kernel, desktop environment, session type "
+                "and libc that can occur: a BSD has no glibc, and a desktop that runs on one display "
+                "server is listed with that one."
+            ),
             "Weights are popularity estimates, not measurements; desktop and session shares follow common distro defaults.",
             (
                 "A non-glibc system carries no libc part at all, because GetLibcVersion returns nothing "
@@ -300,7 +321,17 @@ class DesktopBuilder(Builder):
                 "os": self.PC_OS,
                 "vendor": "Other",
                 "source": "lib_base FinalizeDeviceModel fallback",
-            }
+            },
+            *(
+                {
+                    "model": share.name,
+                    "os": self.PC_OS,
+                    "vendor": "Other",
+                    "weight": share.weight,
+                    "source": "the product name the hypervisor's firmware reports",
+                }
+                for share in self.PC_VIRT
+            ),
         ]
 
         # A model string may only appear once: the same board turns up under
@@ -308,7 +339,7 @@ class DesktopBuilder(Builder):
         # reporting MSI), and a few machines report a product name equal to a
         # fallback string.
         taken = {self.FALLBACK_MODEL}
-        taken |= {share.name for share in self.LINUX_VIRT + self.LINUX_CHASSIS}
+        taken |= {s.name for s in self.PC_VIRT + self.LINUX_VIRT + self.LINUX_CHASSIS}
 
         for vendor in sorted(by_vendor):
             newest = sorted(by_vendor[vendor].items(), key=lambda kv: (kv[1], kv[0]), reverse=True)
@@ -356,7 +387,8 @@ class DesktopBuilder(Builder):
         constrained by the kernel, so the product is taken per kernel rather
         than once: BSD is pinned to the empty libc because it is never glibc,
         and it drops the desktop identifiers no BSD can report, which would
-        otherwise pair a FreeBSD release with Ubuntu's own session name.
+        otherwise pair a FreeBSD release with Ubuntu's own session name. A
+        desktop that runs on one display server keeps its whole share there.
         """
         out: list[dict[str, Any]] = []
         for kernel in cls.KERNELS:
@@ -368,13 +400,17 @@ class DesktopBuilder(Builder):
                 else tuple(d for d in cls.DESKTOPS if d.name not in cls.LINUX_ONLY_DESKTOPS)
             )
             for desktop in desktops:
-                for session in cls.SESSIONS:
+                allowed = cls.ONE_SERVER.get(desktop.name)
+                sessions = [s for s in cls.SESSIONS if allowed is None or s.name in allowed]
+                share = 100 / sum(s.weight for s in sessions)
+                for session in sessions:
                     for libc in libcs:
                         parts = (kernel.name, desktop.name, session.name, libc.name)
                         weight = (
                             kernel.weight
                             * desktop.weight
                             * session.weight
+                            * share
                             * libc.weight
                             / cls.VERSION_SCALE
                         )

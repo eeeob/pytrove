@@ -4,13 +4,16 @@ from __future__ import annotations as _annotations
 
 import ast
 from datetime import date
-from typing import TYPE_CHECKING, ClassVar
+from typing import TYPE_CHECKING, ClassVar, TypeAlias
 
 if TYPE_CHECKING:
     from .points import Point, Points
 
 #: One block: its lowest id, the id it stops before, and the UTC day it opened.
-Block = tuple[int, int, str]
+Block: TypeAlias = tuple[int, int, str]
+
+#: One of ssleg's pools: the first and the last day its ids were handed out.
+Pool: TypeAlias = tuple[str, str]
 
 
 class Blocks:
@@ -101,8 +104,8 @@ class Blocks:
 
     # --- the cross-check ----------------------------------------------------
 
-    def pools(self) -> dict[int, str]:
-        """Return ssleg's pools as `{highest id: first day}`, read from its syntax tree alone.
+    def pools(self) -> dict[int, Pool]:
+        """Return ssleg's pools as `{highest id: (first, last)}`, read from its syntax tree alone.
 
         Only `uid_dict = {int: (date(y, m, d), date(y, m, d)), ...}` is accepted;
         any other shape stops the read, and nothing in the file is executed.
@@ -115,6 +118,7 @@ class Blocks:
         try:
             tree = ast.parse(raw.decode("utf-8"))
         except (SyntaxError, ValueError, MemoryError, RecursionError) as exc:
+            self.points.cache.drop(self.SSLEG_FILE)
             msg = f"{self.SSLEG_FILE} is not Python ({type(exc).__name__}: {exc})"
             raise SystemExit(msg) from exc
 
@@ -122,7 +126,7 @@ class Blocks:
             match node:
                 case ast.Assign(targets=[ast.Name(id="uid_dict")], value=ast.Dict() as table):
                     return {
-                        self.pool_key(k): self.pool_start(v)
+                        self.pool_key(k): self.pool_days(v)
                         for k, v in zip(table.keys, table.values, strict=True)
                     }
         msg = f"{self.SSLEG_FILE}: no `uid_dict = {{...}}` assignment"
@@ -136,35 +140,42 @@ class Blocks:
         msg = f"{self.SSLEG_FILE}: a pool key is not an int literal"
         raise SystemExit(msg)
 
-    def pool_start(self, node: ast.expr) -> str:
-        """The first day of one pool: `(date(y, m, d), date(y, m, d))` and nothing else."""
+    def pool_days(self, node: ast.expr) -> Pool:
+        """The days of one pool: `(date(y, m, d), date(y, m, d))` and nothing else."""
         match node:
-            case ast.Tuple(
-                elts=[
-                    ast.Call(
-                        func=ast.Name(id="date"),
-                        args=[
-                            ast.Constant(value=int() as y),
-                            ast.Constant(value=int() as m),
-                            ast.Constant(value=int() as d),
-                        ],
-                        keywords=[],
-                    ),
-                    ast.Call(func=ast.Name(id="date")),
-                ]
+            case ast.Tuple(elts=[first, last]):
+                days = self.day(first), self.day(last)
+                if days[0] and days[1]:
+                    return days
+        msg = f"{self.SSLEG_FILE}: a pool is not (date(y, m, d), date(y, m, d))"
+        raise SystemExit(msg)
+
+    @staticmethod
+    def day(node: ast.expr) -> str:
+        """The day a literal `date(y, m, d)` names, or "" for anything else."""
+        match node:
+            case ast.Call(
+                func=ast.Name(id="date"),
+                args=[
+                    ast.Constant(value=int() as y),
+                    ast.Constant(value=int() as m),
+                    ast.Constant(value=int() as d),
+                ],
+                keywords=[],
             ):
                 try:
                     return date(y, m, d).isoformat()
                 except (OverflowError, ValueError):
                     pass  # a day no calendar holds is as malformed as a wrong shape
-        msg = f"{self.SSLEG_FILE}: a pool is not (date(y, m, d), date(y, m, d))"
-        raise SystemExit(msg)
+        return ""
 
-    def cross_check(self, blocks: list[Block]) -> None:
+    def cross_check(self, blocks: list[Block], today: date) -> None:
         """Print each opening beside the start of ssleg's pool for the same ids.
 
         Report-only. ssleg is never an input, so its outage or a change in its
-        shape costs the cross-check and not the build.
+        shape costs the cross-check and not the build. It may see a block open
+        before LyAdminBot lists it, and then says so: until it is listed, its
+        ids are dated inside the block before it.
         """
         try:
             pools = self.pools()
@@ -173,10 +184,10 @@ class Blocks:
             return
 
         for lo, hi, opened in blocks:
-            start = pools.get(hi)
-            if start is None:
+            if hi not in pools:
                 print(f"    {lo / 1e9:.1f}-{hi / 1e9:.1f}e9  opened {opened}  ssleg: no pool")
                 continue
+            start = pools[hi][0]
             drift = (date.fromisoformat(start) - date.fromisoformat(opened)).days
             flag = "  !" if abs(drift) >= self.DRIFT_DAYS else ""
             print(
@@ -184,18 +195,39 @@ class Blocks:
                 f"ssleg {start} ({drift:+d}d){flag}"
             )
 
+        high = blocks[-1][1]
+        ended = pools[high][1] if high in pools else ""
+        if max(pools) > high or (ended and ended < today.isoformat()):
+            self.warn_of_a_new_block(high, f"ssleg's pool below it ended {ended or 'already'}")
+
+    @staticmethod
+    def warn_of_a_new_block(high: int, why: str) -> None:
+        """Say that ids from `high` up are being handed out and no block holds them."""
+        print(
+            f"  warning: a block from {high / 1e9:.1f}e9 up seems to have opened: {why}.\n"
+            f"           LyAdminBot does not list it yet. see docs/DEVELOPING.md"
+        )
+
     def collect(self, today: date) -> list[Block]:
         """Build the blocks and print the cross-check; the caller writes."""
         blocks = self.build(today)
         print(f"  {len(blocks)} randomized id blocks, the last opened {blocks[-1][2]}")
-        self.cross_check(blocks)
+        high = blocks[-1][1]
+        beyond = [
+            uid
+            for name in ("observations", "constraints")
+            for rows in self.points.groups(name).values()
+            for uid, _ in rows
+            if uid >= high
+        ]
+        if beyond:
+            self.warn_of_a_new_block(high, f"LyAdminBot has seen {min(beyond)}")
+        self.cross_check(blocks, today)
         return blocks
 
     # --- output -------------------------------------------------------------
 
-    def write(self, blocks: list[Block]) -> None:
-        """Write one `[low, high, "opened"]` block per line, in id order."""
+    def render(self, blocks: list[Block]) -> str:
+        """Return the file's text: one `[low, high, "opened"]` per line, in id order."""
         lines = ",\n".join(f'  [{lo}, {hi}, "{opened}"]' for lo, hi, opened in blocks)
-        out = self.points.data_dir / self.OUT_FILE
-        out.write_text(f"[\n{lines}\n]\n", encoding="utf-8", newline="\n")
-        print(f"tg_blocks: {len(blocks)} blocks -> {out}")
+        return f"[\n{lines}\n]\n"

@@ -40,8 +40,13 @@ class Checker:
     #: Above this share of unreachable sources, blame the network rather than
     #: the sources, and escalate nothing.
     DEGRADED_ABOVE: ClassVar[float] = 0.5
+    #: Fewer failures than this never blame the network, whatever their share:
+    #: in a tool with three sources, two dead ones are already a majority, and
+    #: calling that an outage every run would keep them from ever escalating.
+    DEGRADED_AT_LEAST: ClassVar[int] = 4
 
     def __init__(self, registry: Registry, lock: Lock, *, prober: Prober | None = None) -> None:
+        """Compare `registry` against `lock`, reaching out through `prober`."""
         self.registry = registry
         self.lock = lock
         self.prober = prober or Prober()
@@ -49,6 +54,7 @@ class Checker:
     # --- one source -------------------------------------------------------
 
     def check_one(self, source: Source) -> Verdict:
+        """Probe one source or ported rule and compare it to what the lock remembers."""
         digest = source.digest
 
         # A conditional request is an optimisation that assumes the previous
@@ -61,8 +67,8 @@ class Checker:
         # reshaped feed behind a weak validator would never be read again.
         # The third condition is `Lock.validators`' own; the other two are
         # here, because only the lock entry answers them.
-        was = self.lock.entry(source.id)
-        trustworthy = (not digest or digest == was.get("declaration", "")) and was.get(
+        entry = self.lock.entry(source.id)
+        trustworthy = (not digest or digest == entry.get("declaration", "")) and entry.get(
             "contract", "ok"
         ) == "ok"
         etag, last_modified = self.lock.validators(source.id) if trustworthy else ("", "")
@@ -70,7 +76,7 @@ class Checker:
         verdict = self._replace(
             self.prober.probe(source, etag=etag, last_modified=last_modified),
             declaration=digest,
-            recorded_change=was.get("last_changed", ""),
+            recorded_change=entry.get("last_changed", ""),
         )
 
         if not verdict.is_clear:
@@ -97,9 +103,22 @@ class Checker:
 
         encoding = source.contract.encoding if source.contract else "utf-8"
         now = FingerprintValue.of(source.fingerprint, verdict.body, encoding=encoding)
+        if source.fingerprint is not None and now is None:
+            # The shape held and the content is gone: an empty release list,
+            # or a renamed field the contract does not name. Compared as a
+            # value it would be one `changed` and then `ok` for ever.
+            error = f"the declared {source.fingerprint.kind} fingerprint found nothing"
+            return self._failed(
+                source,
+                self._replace(
+                    verdict, state=State.CONTRACT_BROKEN, contract_errors=(error,), error=error
+                ),
+            )
         was = self.lock.fingerprint(source.id)
 
-        if self.lock.is_new or not self.lock.entry(source.id):
+        # An entry may exist and hold no baseline: a source whose first checks
+        # all failed has only a counter.
+        if was is None and not self.lock.sha256(source.id):
             state = State.NEW
         elif self._moved(was, now, verdict.sha256, self.lock.sha256(source.id)):
             state = State.CHANGED
@@ -131,6 +150,7 @@ class Checker:
 
     @staticmethod
     def _replace(verdict: Verdict, **changes: Any) -> Verdict:
+        """Return `verdict` with `changes` applied."""
         return replace(verdict, **changes)
 
     # --- a hand-kept value ------------------------------------------------
@@ -170,18 +190,26 @@ class Checker:
         if not verdicts:
             return Health.OK
         flaky = sum(1 for v in verdicts if v.is_transient)
-        return Health.DEGRADED if flaky / len(verdicts) > cls.DEGRADED_ABOVE else Health.OK
+        degraded = flaky >= cls.DEGRADED_AT_LEAST and flaky / len(verdicts) > cls.DEGRADED_ABOVE
+        return Health.DEGRADED if degraded else Health.OK
 
     def run(self) -> Report:
+        """Check everything the registry declares and judge the run as a whole."""
         verdicts = [self.check_one(probe) for probe in self.registry.probes]
         verdicts += [self.check_watch(w) for w in self.registry.watches]
         network = self.network(verdicts)
 
-        # When the network is the problem, nothing is accused: every flaky
-        # verdict keeps its state for the report but its counter is reset, so
-        # one bad morning cannot push a healthy source towards "dead".
+        # When the network is the problem, nothing is accused: a flaky verdict
+        # keeps its state for the report and the count earlier runs gave it, so
+        # one bad morning neither pushes a healthy source towards "dead" nor
+        # acquits one that already was.
         if network is Health.DEGRADED:
-            verdicts = [self._replace(v, consecutive=0) if v.is_transient else v for v in verdicts]
+            verdicts = [
+                self._replace(v, consecutive=self.lock.consecutive(v.source_id))
+                if v.is_transient
+                else v
+                for v in verdicts
+            ]
 
         return Report(
             tool=self.registry.tool,
@@ -189,4 +217,5 @@ class Checker:
             network=network,
             first_run=self.lock.is_new,
             watched=frozenset(w.id for w in self.registry.watches),
+            optional=frozenset(s.id for s in self.registry.sources if s.optional),
         )

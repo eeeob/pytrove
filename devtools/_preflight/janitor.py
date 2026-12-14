@@ -6,8 +6,8 @@ cache file, parses no format and knows no schema, so a tool can cache CSV,
 YAML, Objective-C or its own JSON records and this module is indifferent.
 
 Accumulation is the interesting case. A cache that must grow rather than be
-refetched -- the firmware records, where a device scrolling out of the dump
-window should not vanish from the catalog -- is renamed to `<name>.prev<ext>`.
+refetched -- the firmware records, where a device one harvest did not see
+should not vanish from the catalog -- is renamed to `<name>.prev<ext>`.
 The tool finds it on its next harvest and merges, because the code that wrote
 those records is the only code that knows `(brand, code)` is their identity
 and the Android release is the tie-break. Putting that knowledge here would
@@ -24,7 +24,7 @@ import os
 import shutil
 import stat
 import time
-from datetime import date
+from datetime import datetime, timezone
 from typing import TYPE_CHECKING, ClassVar
 
 from .enums import Policy, State, Verb
@@ -45,12 +45,14 @@ class Janitor:
     DAY: ClassVar[float] = 86400.0
 
     def __init__(self, registry: Registry, *, dry_run: bool = False) -> None:
+        """Clean the cache `registry` declares; `dry_run` only says what would go."""
         self.registry = registry
         self.dry_run = dry_run
 
     # --- the two verbs ----------------------------------------------------
 
     def _delete(self, path: Path) -> None:
+        """Delete a file or a directory, if it is there."""
         if self.dry_run or not path.exists():
             return
         if path.is_dir():
@@ -85,14 +87,33 @@ class Janitor:
     # --- age --------------------------------------------------------------
 
     def _age_days(self, path: Path) -> float:
+        """Return the days since `path` was written, 0 when it is not there."""
         try:
             return (time.time() - path.stat().st_mtime) / self.DAY
         except OSError:
             return 0.0
 
+    @staticmethod
+    def _fetched(path: Path) -> datetime:
+        """When the file at `path` was written, in UTC like the lock."""
+        return datetime.fromtimestamp(path.stat().st_mtime, timezone.utc)
+
+    @classmethod
+    def _predates(cls, path: Path, moved: str) -> bool:
+        """Whether the file at `path` was written before the recorded change `moved`.
+
+        A lock written before changes were timed holds a bare day; a file
+        written on that day is then kept.
+        """
+        fetched = cls._fetched(path)
+        if "T" not in moved:
+            return fetched.date().isoformat() < moved
+        return fetched < datetime.fromisoformat(moved)
+
     # --- policies ---------------------------------------------------------
 
     def _apply(self, cache: str, policy: Policy, reason: str) -> Action:
+        """Do to one cache file what its policy says, and say why."""
         path = self.registry.cache_dir / cache
         if not path.exists():
             return Action(Verb.KEPT, cache, "not cached yet")
@@ -136,10 +157,11 @@ class Janitor:
         which is the silent staleness this package exists to remove, arriving
         by a different door.
 
-        The rule needs nothing new to be declared: a cache file must be at
-        least as new as the newest change anybody has recorded for its
-        source. Whole days, matching the lock's own granularity, so a body
-        refetched on the day of the change is kept.
+        The same rule picks up a change found by a run that was then refused:
+        nothing is cleaned there, and the next run that may proceed does it.
+
+        It needs nothing new to be declared: a cache file must be at least as
+        new as the newest change anybody has recorded for its source.
         """
         actions: list[Action] = []
         for verdict in report.verdicts:
@@ -156,15 +178,12 @@ class Janitor:
                 continue
 
             path = self.registry.cache_dir / source.cache
-            if not path.exists():
-                continue
-            fetched = date.fromtimestamp(path.stat().st_mtime).isoformat()
-            if fetched < verdict.recorded_change:
+            if path.exists() and self._predates(path, verdict.recorded_change):
                 actions.append(
                     self._apply(
                         source.cache,
                         source.on_change,
-                        f"cached {fetched}, but a run on "
+                        f"cached {self._fetched(path).date()}, but a run on "
                         f"{verdict.recorded_change} already recorded a change",
                     )
                 )
@@ -175,30 +194,38 @@ class Janitor:
 
         A produced file has no URL to revalidate -- one of them is built from
         5,700 requests -- so the only honest signals are "a source it was
-        built from changed" and "it is simply old".
-        """
-        changed = {v.source_id for v in report.verdicts if v.state is State.CHANGED}
-        actions: list[Action] = []
+        built from changed", in this run or in one the lock recorded since,
+        and "it is simply old".
 
+        Stale is not enough to remove it, though: while a source it is built
+        from cannot be read there is nothing to rebuild it with, and an old
+        harvest is worth more than none.
+        """
+        actions: list[Action] = []
         for entry in self.registry.derived:
-            upstream = sorted(set(entry.derives_from) & changed)
-            if upstream:
-                actions.append(
-                    self._apply(entry.cache, entry.on_change, f"{', '.join(upstream)} changed")
-                )
+            path = self.registry.cache_dir / entry.cache
+            cached = path.exists()
+            upstream = [v for v in report.verdicts if v.source_id in entry.derives_from]
+            moved = sorted(
+                v.source_id
+                for v in upstream
+                if v.state is State.CHANGED
+                or (cached and v.recorded_change and self._predates(path, v.recorded_change))
+            )
+            age = self._age_days(path)
+            if moved:
+                reason = f"{', '.join(moved)} changed"
+            elif cached and entry.max_age_days and age > entry.max_age_days:
+                reason = f"{age:.0f} days old, limit {entry.max_age_days}"
+            else:
                 continue
 
-            if entry.max_age_days:
-                path = self.registry.cache_dir / entry.cache
-                age = self._age_days(path)
-                if path.exists() and age > entry.max_age_days:
-                    actions.append(
-                        self._apply(
-                            entry.cache,
-                            entry.on_change,
-                            f"{age:.0f} days old, limit {entry.max_age_days}",
-                        )
-                    )
+            failing = sorted(v.source_id for v in upstream if not v.is_clear)
+            if cached and failing and entry.on_change in (Policy.DELETE, Policy.MERGE):
+                reason += f"; nothing to rebuild it from while {', '.join(failing)} is failing"
+                actions.append(Action(Verb.KEPT, entry.cache, reason))
+                continue
+            actions.append(self._apply(entry.cache, entry.on_change, reason))
         return actions
 
     def _scratch(self) -> list[Action]:

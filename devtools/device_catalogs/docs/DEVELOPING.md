@@ -115,7 +115,7 @@ arranged around.
 | android  | `Build.MANUFACTURER + Build.MODEL`, no separator (`samsungSM-S928B`) | `"SDK " + Build.VERSION.SDK_INT` |
 | ios      | the `MTApiEnvironment.platformString` table, not Apple's marketing name | `[UIDevice systemVersion]`, bare |
 | desktop  | Telegram Desktop's `DeviceModelPretty` chain over real DMI | `Windows 11 x64` / `Linux ubuntu GNOME Wayland glibc 2.39` |
-| web      | `navigator.userAgent` verbatim                             | `navigator.platform` (`Win32`, `MacIntel`, uname on Linux) |
+| web      | `navigator.userAgent` verbatim                             | `navigator.platform` (`Win32`, `MacIntel`, uname on Linux), as Web K sends it |
 
 Two consequences worth knowing before editing anything:
 
@@ -146,6 +146,10 @@ in:
   machine-readable feed, so the numbers would have to be invented.
 - **Mobile web**, which would need its own verified tokens and
   `navigator.platform` values.
+- **Telegram Web A's version field.** It sends the same model as Web K and
+  `Windows`, `macOS` or `Linux` as the version, where Web K sends
+  `navigator.platform`. Web K is the reference client, so a row never pairs a
+  User-Agent with Web A's names.
 - **Unigram**, the other official Windows client: it reports an uncleaned,
   uncapped product name plus a bare `Windows 11`, so modelling it as well would
   put two mutually exclusive formats in one pool.
@@ -177,23 +181,39 @@ in `odm/etc/<prjname>/build.<flag>.prop`, selected by the bootloader per project
 and region, so the numbered directory is listed and every `build.*.prop` in it
 is read. Measured casings: `OPPO` upper, `realme` and `vivo` lower.
 
+The host, `dumps.tadiphone.dev`, was a GitLab until November 2026 and is a cgit
+now: one repository per device codename, one branch per dump. Three things about
+it are easy to get wrong:
+
+- **Every branch is read, not the default one.** A branch is one region's
+  firmware, and each region has its own model code.
+- **`?h=<branch>` is always sent.** Without it cgit serves the first branch by
+  name, which is the oldest dump.
+- **It answers about two requests a second**, and 429 past that (measured: four
+  workers lost 13 of 30 requests, two lost none). So there are two workers, a
+  refused request is retried after a pause, and only a 404 means "not there".
+
 **This is the one cache that accumulates**, and the reason the `merge` policy
-exists. The harvest sees the newest `MAX_PAGES` pages per brand, so as dumps
-pile up older devices scroll out of the window and would silently leave the
-catalog. The janitor renames the cache to `firmware_records.prev.json`, the
+exists. A harvest sees only the dumps that are up and answer that day, and a
+phone it did not see would silently leave the catalog. The janitor renames the cache to `firmware_records.prev.json`, the
 harvest merges it back, each `(brand, code)` keeps a `last_seen` stamp, records
 expire after `RECORD_MAX_AGE_DAYS` (730), and the `android` field is a **ceiling
 that never moves down**. The tool learns nothing about preflight from this — only
 the `.prev` filename.
 
-**An API that does not answer is not an empty harvest.** An empty listing is
-the dumps group saying there is nothing, and it is merged like any other run. A
-failed request (a 502, a timeout) says nothing, so `FirmwareHarvest.unanswered()`
-treats it like `--offline`: the `.prev` records are carried with their
-`last_seen` unchanged, and with no `.prev` the build stops without writing. An
-empty `firmware_records.json` is read as missing. Until this was told apart, a
+**A host that does not answer is not an empty harvest.** When a brand's page
+cannot be read, or more than a tenth of the dumps are lost (`MIN_READ`),
+`FirmwareHarvest.unanswered()` treats it like `--offline`: the `.prev` records
+are carried with their `last_seen` unchanged, and with none to carry the build
+stops without writing. An empty `firmware_records.json` or `.prev` is read as
+missing. Until this was told apart, a
 build during an outage on an empty cache wrote `[]` and dropped every OPPO,
 realme and vivo phone from the catalog.
+
+**One codename is several phones.** Xiaomi sells `marble` as the Redmi Note 12
+Turbo in China and as the POCO F5 everywhere else, so its tracker is grouped by
+marketing name: grouped by codename, the Chinese name won and most of POCO never
+reached the catalog. Each name takes its ceiling from the regions that carry it.
 
 A dump proves a ceiling but no launch date, and no public feed carries one for
 these brands, so each of these devices lists **exactly that one API level**
@@ -212,7 +232,11 @@ what the client would actually emit. Keep that port in step with
 The path list comes from a blobless shallow clone, not the GitHub API, which
 caps anonymous callers at 60 requests an hour and truncates large trees.
 
-`MIN_READ = 0.90`: sixteen threads against `raw.githubusercontent` gets
+The sample is spread over a vendor's whole model list, first to last. It used to
+stop at the 420th name of the alphabet for a mid-sized vendor, which left out
+whole notebook families (Katana, Stealth, Vostro, XPS).
+
+`MIN_READ = 0.90`, held per vendor group: sixteen threads against `raw.githubusercontent` gets
 throttled, and a silently dropped probe once made a cold rebuild write a
 slightly different catalog every time (eleven of 821 models differed between
 two builds of an identical commit). The loss cannot be removed — it is somebody
@@ -221,8 +245,7 @@ producing a thinner catalog.
 
 Its cache policy is `keep`, and that is not a preference: the repository takes
 commits daily, so `delete` would trigger the whole harvest weekly. PC hardware
-turns over slowly and the per-vendor cap means a re-harvest rotates about 1% of
-the pool. Delete `dmi_records.json` by hand when you want it rebuilt.
+turns over slowly. Delete `dmi_records.json` by hand when you want it rebuilt.
 
 ---
 
@@ -247,8 +270,8 @@ thing is drawn. Keep that line:
   data changes (one added device moved most draws); a caller keeps the device it
   drew instead.
 
-Every group named in the data needs an explicit share, and
-`tests/tools/device/test_devices_data.py` fails if one is missing.
+Every group named in the data needs an explicit share and every share a group,
+and `tests/tools/device/test_devices_data.py` fails otherwise.
 
 ---
 
@@ -274,7 +297,7 @@ stale.
 
 ```sh
 pytest tests/tools/device/test_devices_data.py  # the shipped data, against its sources
-pytest tests/devtools/device_catalogs/test_device_catalogs.py   # this tool's own logic
+pytest tests/devtools/device_catalogs   # this tool's own logic
 ```
 
 `tests/tools/device/test_devices_data.py` is the one to read before changing a format. It
@@ -299,7 +322,7 @@ Stated rather than hidden, because both are decisions rather than fixes:
 - **Motorola has no support window in any public feed.** endoflife.date
   publishes `support` and `eol` separately — the support window and the security
   window, which runs about two years past it — and Motorola gets neither
-  `support` nor any alternative, so 105 of its 114 rows rest on
+  `support` nor any alternative, so most of its rows rest on
   `MAX_OS_UPGRADES` alone while its entry tier really receives one or two
   upgrades. Correcting it needs a hand-maintained per-tier table or dropping the
   low end.

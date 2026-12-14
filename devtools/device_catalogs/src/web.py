@@ -1,14 +1,17 @@
 """Browsers running Telegram Web, which reports the User-Agent as its model.
 
-Telegram ships two web clients and they agree on both fields, so unlike the
-desktop catalog there is no choice of reference client to make:
+Telegram ships two web clients. They agree on the model and not on the version,
+and Web K is the reference client here:
 
     Web K  src/lib/appManagers/networkerFactory.ts
              deviceModel:    getEnvironment().USER_AGENT || 'Unknown UserAgent'
              systemVersion:  navigator.platform || 'Unknown Platform'
     Web A  src/api/gramjs/methods/client.ts
-             deviceModel:    navigator.userAgent || userAgent || 'Unknown UserAgent'
+             deviceModel:    navigator.userAgent || userAgent || DEFAULT_USER_AGENT
              systemVersion:  platform || 'Unknown platform'
+
+Web A's `platform` is its own PLATFORM_ENV (util/browser/windowEnvironment.ts),
+which is "Windows", "macOS" or "Linux" and never reaches this catalog.
 
 So `device_model` is the raw `navigator.userAgent` and `system_version` is
 `navigator.platform`. Both are now frozen by the browsers themselves, which is
@@ -54,21 +57,22 @@ class WebPlatform(NamedTuple):
     """
 
     key: str
-    #: Group label, so a share can be given to "Chrome on Windows".
+    """The name `COMBINATIONS` refers to it by."""
     label: str
-    #: GetUnifiedPlatform() in user_agent_utils.cc.
+    """Group label, so a share can be given to "Chrome on Windows"."""
     chromium: str
-    #: nsHttpHandler mPlatform. Empty on Windows: UA_SPARE_PLATFORM is defined
-    #: only under XP_WIN, and BuildUserAgent then omits the token entirely.
+    """`GetUnifiedPlatform()` in user_agent_utils.cc."""
     firefox_platform: str
-    #: nsHttpHandler mOscpu.
+    """`mPlatform` in nsHttpHandler.cpp. Empty on Windows: `UA_SPARE_PLATFORM` is defined
+    only under `XP_WIN`, and `BuildUserAgent` then omits the token entirely."""
     firefox_oscpu: str
-    #: NavigatorBase::platform(), which is what system_version carries.
+    """`mOscpu` in nsHttpHandler.cpp."""
     navigator: str
-    #: Path segment in Google's version history API.
+    """`NavigatorBase::platform()`, which is what `system_version` carries."""
     chrome_slug: str
-    #: "Platform" value in Microsoft's Edge update feed.
+    """Path segment in Google's version history API."""
     edge_platform: str
+    """The `Platform` value in Microsoft's Edge update feed."""
 
 
 class WebBuilder(Builder):
@@ -194,18 +198,15 @@ class WebBuilder(Builder):
     SOURCES: ClassVar[tuple[str, ...]] = (
         (
             "https://github.com/morethanwords/tweb/blob/master/src/lib/appManagers/networkerFactory.ts"
-            " -- Telegram Web K: deviceModel = USER_AGENT, systemVersion = navigator.platform"
-        ),
-        (
-            "https://github.com/Ajaxy/telegram-tt/blob/master/src/api/gramjs/methods/client.ts"
-            " -- Telegram Web A: the same two fields"
+            " -- Telegram Web K, the reference client: deviceModel = USER_AGENT, "
+            "systemVersion = navigator.platform"
         ),
         (
             "https://github.com/chromium/chromium/blob/main/components/embedder_support/user_agent_utils.cc"
             " -- the Chromium UA template and the frozen platform tokens"
         ),
         (
-            "https://github.com/mozilla/gecko-dev/blob/master/netwerk/protocol/http/nsHttpHandler.cpp"
+            "https://github.com/mozilla-firefox/firefox/blob/main/netwerk/protocol/http/nsHttpHandler.cpp"
             " -- BuildUserAgent, mPlatform, mOscpu and UA_SPARE_PLATFORM"
         ),
         (
@@ -233,7 +234,7 @@ class WebBuilder(Builder):
     NOTES: ClassVar[tuple[str, ...]] = (
         (
             "model is the whole User-Agent string, not a device name: a browser has no "
-            "model to report, so both web clients send navigator.userAgent as it stands. "
+            "model to report, so Telegram Web sends navigator.userAgent as it stands. "
             "This is also why a web session draws a browser icon in every client -- "
             "Telegram Android matches 'chrome'/'firefox'/'edge' inside device_model and "
             "Telegram Desktop matches 'chrome'/'firefox'/'edg/', both before they look at "
@@ -394,7 +395,8 @@ class WebBuilder(Builder):
             print(f"  {group}: {', '.join(str(m) for m, _ in majors)}")
 
         if empty:
-            print(f"  WARNING: no release found for {', '.join(empty)}")
+            msg = f"no release found for {', '.join(empty)}; the feed's shape has moved"
+            raise SystemExit(msg)
 
         seen = collections.Counter(d["model"] for d in devices)
         duplicates = [model for model, count in seen.items() if count > 1]

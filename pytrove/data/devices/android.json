@@ -1,7 +1,7 @@
 {
  "schema": 1,
  "platform": "android",
- "updated": "2026-10-14",
+ "updated": "2026-12-15",
  "model_format": "Build.MANUFACTURER + Build.MODEL (no separator), as Telegram Android sends it",
  "version_format": "SDK followed by Build.VERSION.SDK_INT",
  "sources": [
@@ -13,8 +13,8 @@
   "https://dumps.tadiphone.dev/dumps -- stock factory firmware build.prop, for the ro.product.manufacturer casing and for the OPPO, realme and vivo ceilings"
  ],
  "notes": [
-  "Devices released before 2023-01-01 are excluded.",
-  "Allowed SDKs run from the API level current at release up to min(latest, launch + 4, API level at support end).",
+  "Samsung, Google, OnePlus and Motorola phones released before 2023-01-01 are excluded. For the brands below, released is the date of the Android version their firmware proves, not the phone's own.",
+  "Allowed SDKs run from the API level current at release up to the lowest of the latest, the API level at support end, and launch plus the upgrades the support window allows (4 where no window is published).",
   "Xiaomi, Redmi, POCO, OPPO, realme and vivo carry exactly one SDK each: the one their newest shipped stable firmware proves they run. Those brands have no release date in any public feed -- endoflife.date tracks no Chinese phone brand and Google's catalog carries no dates -- so a range below that level could not be checked against a launch version and would offer a phone a release it never ran. The measured level is listed and nothing else.",
   "Huawei and Honor are absent on purpose -- Huawei has no Android 13+ firmware because it moved to HarmonyOS, and the Honor dumps are GSI or enterprise images reporting manufacturer=unknown with model=magic.",
   "model is manufacturer + code with no separator, which is how Telegram Android builds it (ConnectionsManager.java). code is Build.MODEL straight from Google's catalog. manufacturer is ro.product.manufacturer as resolved on the device, not the retail branding Google prints: verified on stock factory firmware (samsung dm3q/e3q -> samsung, xiaomi houji -> Xiaomi, google komodo -> Google, motorola rhode -> motorola, oneplus op595dl1 -> OnePlus, oppo op5e8bl1 -> OPPO, realme re60c8l1 -> realme, vivo pd2073 -> vivo). OPPO and realme hide theirs behind a bootloader-selected overlay, so the value comes from odm/etc/<prjname>/build.<flag>.prop rather than from any partition's build.prop.",
@@ -86,10 +86,34 @@
    "source": "dumps.tadiphone.dev firmware + play catalog"
   },
   {
+   "model": "OPPOCPH2305",
+   "manufacturer": "OPPO",
+   "code": "CPH2305",
+   "name": "Find X5 Pro",
+   "brand": "oppo",
+   "released": "2022-08-15",
+   "versions": [
+    "SDK 33"
+   ],
+   "source": "dumps.tadiphone.dev firmware + play catalog"
+  },
+  {
    "model": "OPPOCPH2341",
    "manufacturer": "OPPO",
    "code": "CPH2341",
    "name": "OPPO F21 Pro 5G",
+   "brand": "oppo",
+   "released": "2022-08-15",
+   "versions": [
+    "SDK 33"
+   ],
+   "source": "dumps.tadiphone.dev firmware + play catalog"
+  },
+  {
+   "model": "OPPOCPH2437",
+   "manufacturer": "OPPO",
+   "code": "CPH2437",
+   "name": "Find N2 Flip 中国版",
    "brand": "oppo",
    "released": "2022-08-15",
    "versions": [
@@ -170,6 +194,18 @@
    "source": "dumps.tadiphone.dev firmware + play catalog"
   },
   {
+   "model": "OPPOPGT110",
+   "manufacturer": "OPPO",
+   "code": "PGT110",
+   "name": "Find N2 Flip 中国版",
+   "brand": "oppo",
+   "released": "2022-08-15",
+   "versions": [
+    "SDK 33"
+   ],
+   "source": "dumps.tadiphone.dev firmware + play catalog"
+  },
+  {
    "model": "OPPOPGW110",
    "manufacturer": "OPPO",
    "code": "PGW110",
@@ -242,6 +278,30 @@
    "source": "miui-updates-tracker + play catalog"
   },
   {
+   "model": "Xiaomi21061119AG",
+   "manufacturer": "Xiaomi",
+   "code": "21061119AG",
+   "name": "Redmi 10 2022",
+   "brand": "redmi",
+   "released": "2022-08-15",
+   "versions": [
+    "SDK 33"
+   ],
+   "source": "miui-updates-tracker + play catalog"
+  },
+  {
+   "model": "Xiaomi21061119AL",
+   "manufacturer": "Xiaomi",
+   "code": "21061119AL",
+   "name": "Redmi 10 2022",
+   "brand": "redmi",
+   "released": "2022-08-15",
+   "versions": [
+    "SDK 33"
+   ],
+   "source": "miui-updates-tracker + play catalog"
+  },
+  {
    "model": "Xiaomi21061119DG",
    "manufacturer": "Xiaomi",
    "code": "21061119DG",
@@ -278,6 +338,18 @@
    "source": "miui-updates-tracker + play catalog"
   },
   {
+   "model": "Xiaomi21091116AI",
+   "manufacturer": "Xiaomi",
+   "code": "21091116AI",
+   "name": "Redmi Note 11T 5G",
+   "brand": "redmi",
+   "released": "2022-08-15",
+   "versions": [
+    "SDK 33"
+   ],
+   "source": "miui-updates-tracker + play catalog"
+  },
+  {
    "model": "Xiaomi21091116C",
    "manufacturer": "Xiaomi",
    "code": "21091116C",
@@ -290,10 +362,70 @@
    "source": "miui-updates-tracker + play catalog"
   },
   {
+   "model": "Xiaomi21091116I",
+   "manufacturer": "Xiaomi",
+   "code": "21091116I",
+   "name": "Xiaomi 11i",
+   "brand": "xiaomi",
+   "released": "2022-08-15",
+   "versions": [
+    "SDK 33"
+   ],
+   "source": "miui-updates-tracker + play catalog"
+  },
+  {
+   "model": "Xiaomi21091116UG",
+   "manufacturer": "Xiaomi",
+   "code": "21091116UG",
+   "name": "Redmi Note 11 Pro+ 5G",
+   "brand": "redmi",
+   "released": "2022-08-15",
+   "versions": [
+    "SDK 33"
+   ],
+   "source": "miui-updates-tracker + play catalog"
+  },
+  {
+   "model": "Xiaomi2109119BC",
+   "manufacturer": "Xiaomi",
+   "code": "2109119BC",
+   "name": "Xiaomi Civi",
+   "brand": "xiaomi",
+   "released": "2022-08-15",
+   "versions": [
+    "SDK 33"
+   ],
+   "source": "miui-updates-tracker + play catalog"
+  },
+  {
    "model": "Xiaomi21121119SC",
    "manufacturer": "Xiaomi",
    "code": "21121119SC",
    "name": "Redmi Note 11 4G",
+   "brand": "redmi",
+   "released": "2022-08-15",
+   "versions": [
+    "SDK 33"
+   ],
+   "source": "miui-updates-tracker + play catalog"
+  },
+  {
+   "model": "Xiaomi21121119SG",
+   "manufacturer": "Xiaomi",
+   "code": "21121119SG",
+   "name": "Redmi 10 2022",
+   "brand": "redmi",
+   "released": "2022-08-15",
+   "versions": [
+    "SDK 33"
+   ],
+   "source": "miui-updates-tracker + play catalog"
+  },
+  {
+   "model": "Xiaomi21121119VL",
+   "manufacturer": "Xiaomi",
+   "code": "21121119VL",
+   "name": "Redmi 10 2022",
    "brand": "redmi",
    "released": "2022-08-15",
    "versions": [
@@ -326,10 +458,70 @@
    "source": "miui-updates-tracker + play catalog"
   },
   {
+   "model": "Xiaomi2201116PG",
+   "manufacturer": "Xiaomi",
+   "code": "2201116PG",
+   "name": "POCO X4 Pro 5G",
+   "brand": "poco",
+   "released": "2022-08-15",
+   "versions": [
+    "SDK 33"
+   ],
+   "source": "miui-updates-tracker + play catalog"
+  },
+  {
+   "model": "Xiaomi2201116PI",
+   "manufacturer": "Xiaomi",
+   "code": "2201116PI",
+   "name": "POCO X4 Pro 5G",
+   "brand": "poco",
+   "released": "2022-08-15",
+   "versions": [
+    "SDK 33"
+   ],
+   "source": "miui-updates-tracker + play catalog"
+  },
+  {
    "model": "Xiaomi2201116SC",
    "manufacturer": "Xiaomi",
    "code": "2201116SC",
    "name": "Redmi Note 11E Pro",
+   "brand": "redmi",
+   "released": "2022-08-15",
+   "versions": [
+    "SDK 33"
+   ],
+   "source": "miui-updates-tracker + play catalog"
+  },
+  {
+   "model": "Xiaomi2201116SG",
+   "manufacturer": "Xiaomi",
+   "code": "2201116SG",
+   "name": "Redmi Note 11 Pro 5G",
+   "brand": "redmi",
+   "released": "2022-08-15",
+   "versions": [
+    "SDK 33"
+   ],
+   "source": "miui-updates-tracker + play catalog"
+  },
+  {
+   "model": "Xiaomi2201116SI",
+   "manufacturer": "Xiaomi",
+   "code": "2201116SI",
+   "name": "Redmi Note 11 Pro+ 5G",
+   "brand": "redmi",
+   "released": "2022-08-15",
+   "versions": [
+    "SDK 33"
+   ],
+   "source": "miui-updates-tracker + play catalog"
+  },
+  {
+   "model": "Xiaomi2201116SR",
+   "manufacturer": "Xiaomi",
+   "code": "2201116SR",
+   "name": "Redmi Note 11 Pro 5G",
    "brand": "redmi",
    "released": "2022-08-15",
    "versions": [
@@ -482,6 +674,18 @@
    "source": "miui-updates-tracker + play catalog"
   },
   {
+   "model": "Xiaomi22087RA4DI",
+   "manufacturer": "Xiaomi",
+   "code": "22087RA4DI",
+   "name": "Redmi Note 11 SE",
+   "brand": "redmi",
+   "released": "2022-08-15",
+   "versions": [
+    "SDK 33"
+   ],
+   "source": "miui-updates-tracker + play catalog"
+  },
+  {
    "model": "Xiaomi23026RN54G",
    "manufacturer": "Xiaomi",
    "code": "23026RN54G",
@@ -499,6 +703,30 @@
    "code": "23028RN4DG",
    "name": "Redmi A2",
    "brand": "redmi",
+   "released": "2022-08-15",
+   "versions": [
+    "SDK 33"
+   ],
+   "source": "miui-updates-tracker + play catalog"
+  },
+  {
+   "model": "Xiaomi2302EPCC4H",
+   "manufacturer": "Xiaomi",
+   "code": "2302EPCC4H",
+   "name": "POCO C51",
+   "brand": "poco",
+   "released": "2022-08-15",
+   "versions": [
+    "SDK 33"
+   ],
+   "source": "miui-updates-tracker + play catalog"
+  },
+  {
+   "model": "Xiaomi2305EPCC4G",
+   "manufacturer": "Xiaomi",
+   "code": "2305EPCC4G",
+   "name": "POCO C51",
+   "brand": "poco",
    "released": "2022-08-15",
    "versions": [
     "SDK 33"
@@ -547,6 +775,18 @@
    "code": "M2012K11AC",
    "name": "Redmi K40",
    "brand": "redmi",
+   "released": "2022-08-15",
+   "versions": [
+    "SDK 33"
+   ],
+   "source": "miui-updates-tracker + play catalog"
+  },
+  {
+   "model": "XiaomiM2012K11AG",
+   "manufacturer": "Xiaomi",
+   "code": "M2012K11AG",
+   "name": "POCO F3",
+   "brand": "poco",
    "released": "2022-08-15",
    "versions": [
     "SDK 33"
@@ -698,6 +938,42 @@
    "source": "miui-updates-tracker + play catalog"
   },
   {
+   "model": "XiaomiM2103K19I",
+   "manufacturer": "Xiaomi",
+   "code": "M2103K19I",
+   "name": "Redmi Note 10T 5G",
+   "brand": "redmi",
+   "released": "2022-08-15",
+   "versions": [
+    "SDK 33"
+   ],
+   "source": "miui-updates-tracker + play catalog"
+  },
+  {
+   "model": "XiaomiM2103K19PG",
+   "manufacturer": "Xiaomi",
+   "code": "M2103K19PG",
+   "name": "POCO M3 Pro 5G",
+   "brand": "poco",
+   "released": "2022-08-15",
+   "versions": [
+    "SDK 33"
+   ],
+   "source": "miui-updates-tracker + play catalog"
+  },
+  {
+   "model": "XiaomiM2103K19PI",
+   "manufacturer": "Xiaomi",
+   "code": "M2103K19PI",
+   "name": "POCO M3 Pro 5G",
+   "brand": "poco",
+   "released": "2022-08-15",
+   "versions": [
+    "SDK 33"
+   ],
+   "source": "miui-updates-tracker + play catalog"
+  },
+  {
    "model": "XiaomiM2103K19Y",
    "manufacturer": "Xiaomi",
    "code": "M2103K19Y",
@@ -722,6 +998,18 @@
    "source": "miui-updates-tracker + play catalog"
   },
   {
+   "model": "XiaomiM2104K10I",
+   "manufacturer": "Xiaomi",
+   "code": "M2104K10I",
+   "name": "POCO F3 GT",
+   "brand": "poco",
+   "released": "2022-08-15",
+   "versions": [
+    "SDK 33"
+   ],
+   "source": "miui-updates-tracker + play catalog"
+  },
+  {
    "model": "XiaomiMi 10",
    "manufacturer": "Xiaomi",
    "code": "Mi 10",
@@ -739,6 +1027,18 @@
    "code": "Mi 10 Pro",
    "name": "Mi 10 Pro",
    "brand": "xiaomi",
+   "released": "2022-08-15",
+   "versions": [
+    "SDK 33"
+   ],
+   "source": "miui-updates-tracker + play catalog"
+  },
+  {
+   "model": "XiaomiTBD",
+   "manufacturer": "Xiaomi",
+   "code": "TBD",
+   "name": "Redmi Note 10T 5G",
+   "brand": "redmi",
    "released": "2022-08-15",
    "versions": [
     "SDK 33"
@@ -794,10 +1094,106 @@
    "source": "dumps.tadiphone.dev firmware + play catalog"
   },
   {
+   "model": "realmeRMX3471",
+   "manufacturer": "realme",
+   "code": "RMX3471",
+   "name": "realme 9Pro 5G",
+   "brand": "realme",
+   "released": "2022-08-15",
+   "versions": [
+    "SDK 33"
+   ],
+   "source": "dumps.tadiphone.dev firmware + play catalog"
+  },
+  {
+   "model": "realmeRMX3472",
+   "manufacturer": "realme",
+   "code": "RMX3472",
+   "name": "realme 9Pro 5G",
+   "brand": "realme",
+   "released": "2022-08-15",
+   "versions": [
+    "SDK 33"
+   ],
+   "source": "dumps.tadiphone.dev firmware + play catalog"
+  },
+  {
+   "model": "realmeRMX3474",
+   "manufacturer": "realme",
+   "code": "RMX3474",
+   "name": "realme 9Pro 5G",
+   "brand": "realme",
+   "released": "2022-08-15",
+   "versions": [
+    "SDK 33"
+   ],
+   "source": "dumps.tadiphone.dev firmware + play catalog"
+  },
+  {
+   "model": "realmeRMX3551",
+   "manufacturer": "realme",
+   "code": "RMX3551",
+   "name": "真我 GT2 大师探索版",
+   "brand": "realme",
+   "released": "2022-08-15",
+   "versions": [
+    "SDK 33"
+   ],
+   "source": "dumps.tadiphone.dev firmware + play catalog"
+  },
+  {
    "model": "realmeRMX3636",
    "manufacturer": "realme",
    "code": "RMX3636",
    "name": "realme 11",
+   "brand": "realme",
+   "released": "2022-08-15",
+   "versions": [
+    "SDK 33"
+   ],
+   "source": "dumps.tadiphone.dev firmware + play catalog"
+  },
+  {
+   "model": "realmeRMX3660",
+   "manufacturer": "realme",
+   "code": "RMX3660",
+   "name": "realme 10 Pro 5G",
+   "brand": "realme",
+   "released": "2022-08-15",
+   "versions": [
+    "SDK 33"
+   ],
+   "source": "dumps.tadiphone.dev firmware + play catalog"
+  },
+  {
+   "model": "realmeRMX3661",
+   "manufacturer": "realme",
+   "code": "RMX3661",
+   "name": "realme 10 Pro 5G",
+   "brand": "realme",
+   "released": "2022-08-15",
+   "versions": [
+    "SDK 33"
+   ],
+   "source": "dumps.tadiphone.dev firmware + play catalog"
+  },
+  {
+   "model": "realmeRMX3686",
+   "manufacturer": "realme",
+   "code": "RMX3686",
+   "name": "realme 10 Pro+ 5G",
+   "brand": "realme",
+   "released": "2022-08-15",
+   "versions": [
+    "SDK 33"
+   ],
+   "source": "dumps.tadiphone.dev firmware + play catalog"
+  },
+  {
+   "model": "realmeRMX3687",
+   "manufacturer": "realme",
+   "code": "RMX3687",
+   "name": "realme 10 Pro+",
    "brand": "realme",
    "released": "2022-08-15",
    "versions": [
@@ -830,6 +1226,18 @@
    "source": "dumps.tadiphone.dev firmware + play catalog"
   },
   {
+   "model": "realmeRMX3741",
+   "manufacturer": "realme",
+   "code": "RMX3741",
+   "name": "realme 11 Pro+ 5G",
+   "brand": "realme",
+   "released": "2022-08-15",
+   "versions": [
+    "SDK 33"
+   ],
+   "source": "dumps.tadiphone.dev firmware + play catalog"
+  },
+  {
    "model": "realmeRMX3751",
    "manufacturer": "realme",
    "code": "RMX3751",
@@ -846,6 +1254,18 @@
    "manufacturer": "realme",
    "code": "RMX3770",
    "name": "真我11 Pro",
+   "brand": "realme",
+   "released": "2022-08-15",
+   "versions": [
+    "SDK 33"
+   ],
+   "source": "dumps.tadiphone.dev firmware + play catalog"
+  },
+  {
+   "model": "realmeRMX3771",
+   "manufacturer": "realme",
+   "code": "RMX3771",
+   "name": "RMX3771",
    "brand": "realme",
    "released": "2022-08-15",
    "versions": [
@@ -902,6 +1322,30 @@
    "source": "dumps.tadiphone.dev firmware + play catalog"
   },
   {
+   "model": "vivoV2141A",
+   "manufacturer": "vivo",
+   "code": "V2141A",
+   "name": "V2141A",
+   "brand": "vivo",
+   "released": "2022-08-15",
+   "versions": [
+    "SDK 33"
+   ],
+   "source": "dumps.tadiphone.dev firmware + play catalog"
+  },
+  {
+   "model": "vivoV2145",
+   "manufacturer": "vivo",
+   "code": "V2145",
+   "name": "X80 Pro",
+   "brand": "vivo",
+   "released": "2022-08-15",
+   "versions": [
+    "SDK 33"
+   ],
+   "source": "dumps.tadiphone.dev firmware + play catalog"
+  },
+  {
    "model": "vivoV2170A",
    "manufacturer": "vivo",
    "code": "V2170A",
@@ -930,18 +1374,6 @@
    "manufacturer": "vivo",
    "code": "V2218",
    "name": "X90",
-   "brand": "vivo",
-   "released": "2022-08-15",
-   "versions": [
-    "SDK 33"
-   ],
-   "source": "dumps.tadiphone.dev firmware + play catalog"
-  },
-  {
-   "model": "vivoV2219",
-   "manufacturer": "vivo",
-   "code": "V2219",
-   "name": "X90 Pro",
    "brand": "vivo",
    "released": "2022-08-15",
    "versions": [
@@ -1176,22 +1608,6 @@
    "manufacturer": "motorola",
    "code": "moto g73 5G",
    "name": "moto g73 5g",
-   "brand": "motorola",
-   "released": "2023-01-01",
-   "versions": [
-    "SDK 33",
-    "SDK 34",
-    "SDK 35",
-    "SDK 36",
-    "SDK 37"
-   ],
-   "source": "endoflife.date/motorola-mobility + play catalog"
-  },
-  {
-   "model": "motorolamotorola edge 30 pro",
-   "manufacturer": "motorola",
-   "code": "motorola edge 30 pro",
-   "name": "thinkphone by motorola",
    "brand": "motorola",
    "released": "2023-01-01",
    "versions": [
@@ -2064,6 +2480,21 @@
    "source": "endoflife.date/motorola-mobility + play catalog"
   },
   {
+   "model": "motorolamoto g stylus (2023)",
+   "manufacturer": "motorola",
+   "code": "moto g stylus (2023)",
+   "name": "moto g stylus 2023",
+   "brand": "motorola",
+   "released": "2023-04-01",
+   "versions": [
+    "SDK 33",
+    "SDK 34",
+    "SDK 35",
+    "SDK 36"
+   ],
+   "source": "endoflife.date/motorola-mobility + play catalog"
+  },
+  {
    "model": "motorolamotorola edge 40 pro",
    "manufacturer": "motorola",
    "code": "motorola edge 40 pro",
@@ -2129,6 +2560,22 @@
    "manufacturer": "motorola",
    "code": "motorola edge 40",
    "name": "motorola edge 40",
+   "brand": "motorola",
+   "released": "2023-05-01",
+   "versions": [
+    "SDK 33",
+    "SDK 34",
+    "SDK 35",
+    "SDK 36",
+    "SDK 37"
+   ],
+   "source": "endoflife.date/motorola-mobility + play catalog"
+  },
+  {
+   "model": "motorolamotorola edge plus 2023",
+   "manufacturer": "motorola",
+   "code": "motorola edge plus 2023",
+   "name": "motorola edge+ 2023",
    "brand": "motorola",
    "released": "2023-05-01",
    "versions": [
@@ -2305,22 +2752,6 @@
    "source": "endoflife.date/motorola-mobility + play catalog"
   },
   {
-   "model": "motorolamoto g stylus 5g",
-   "manufacturer": "motorola",
-   "code": "moto g stylus 5g",
-   "name": "moto g stylus 5g 2023",
-   "brand": "motorola",
-   "released": "2023-06-01",
-   "versions": [
-    "SDK 33",
-    "SDK 34",
-    "SDK 35",
-    "SDK 36",
-    "SDK 37"
-   ],
-   "source": "endoflife.date/motorola-mobility + play catalog"
-  },
-  {
    "model": "motorolamoto g53j 5G",
    "manufacturer": "motorola",
    "code": "moto g53j 5G",
@@ -2369,9 +2800,9 @@
    "source": "endoflife.date/motorola-mobility + play catalog"
   },
   {
-   "model": "motorolamotorola razr 2022",
+   "model": "motorolamotorola razr 40 ultra",
    "manufacturer": "motorola",
-   "code": "motorola razr 2022",
+   "code": "motorola razr 40 ultra",
    "name": "motorola razr 40 ultra",
    "brand": "motorola",
    "released": "2023-06-01",
@@ -2385,10 +2816,10 @@
    "source": "endoflife.date/motorola-mobility + play catalog"
   },
   {
-   "model": "motorolamotorola razr 40 ultra",
+   "model": "motorolamotorola razr plus 2023",
    "manufacturer": "motorola",
-   "code": "motorola razr 40 ultra",
-   "name": "motorola razr 40 ultra",
+   "code": "motorola razr plus 2023",
+   "name": "motorola razr+ 2023",
    "brand": "motorola",
    "released": "2023-06-01",
    "versions": [
@@ -2929,6 +3360,38 @@
    "source": "endoflife.date/motorola-mobility + play catalog"
   },
   {
+   "model": "samsungSM-W7024",
+   "manufacturer": "samsung",
+   "code": "SM-W7024",
+   "name": "W24 Flip",
+   "brand": "samsung",
+   "released": "2023-09-15",
+   "versions": [
+    "SDK 33",
+    "SDK 34",
+    "SDK 35",
+    "SDK 36",
+    "SDK 37"
+   ],
+   "source": "endoflife.date/samsung-mobile + play catalog"
+  },
+  {
+   "model": "samsungSM-W9024",
+   "manufacturer": "samsung",
+   "code": "SM-W9024",
+   "name": "W24",
+   "brand": "samsung",
+   "released": "2023-09-15",
+   "versions": [
+    "SDK 33",
+    "SDK 34",
+    "SDK 35",
+    "SDK 36",
+    "SDK 37"
+   ],
+   "source": "endoflife.date/samsung-mobile + play catalog"
+  },
+  {
    "model": "GooglePixel 8",
    "manufacturer": "Google",
    "code": "Pixel 8",
@@ -3023,6 +3486,18 @@
    "manufacturer": "OPPO",
    "code": "PHY120",
    "name": "Find X7 Ultra 卫星通信版",
+   "brand": "oppo",
+   "released": "2023-10-04",
+   "versions": [
+    "SDK 34"
+   ],
+   "source": "dumps.tadiphone.dev firmware + play catalog"
+  },
+  {
+   "model": "OPPOPHZ110",
+   "manufacturer": "OPPO",
+   "code": "PHZ110",
+   "name": "Find X7",
    "brand": "oppo",
    "released": "2023-10-04",
    "versions": [
@@ -3127,10 +3602,10 @@
    "source": "miui-updates-tracker + play catalog"
   },
   {
-   "model": "Xiaomi2109119BC",
+   "model": "Xiaomi2109119DG",
    "manufacturer": "Xiaomi",
-   "code": "2109119BC",
-   "name": "Xiaomi Civi 1S",
+   "code": "2109119DG",
+   "name": "Xiaomi 11 Lite 5G NE",
    "brand": "xiaomi",
    "released": "2023-10-04",
    "versions": [
@@ -3144,6 +3619,18 @@
    "code": "21121210C",
    "name": "Redmi K50G",
    "brand": "redmi",
+   "released": "2023-10-04",
+   "versions": [
+    "SDK 34"
+   ],
+   "source": "miui-updates-tracker + play catalog"
+  },
+  {
+   "model": "Xiaomi21121210G",
+   "manufacturer": "Xiaomi",
+   "code": "21121210G",
+   "name": "POCO F4 GT",
+   "brand": "poco",
    "released": "2023-10-04",
    "versions": [
     "SDK 34"
@@ -3168,6 +3655,30 @@
    "code": "22021211RC",
    "name": "Redmi K40S",
    "brand": "redmi",
+   "released": "2023-10-04",
+   "versions": [
+    "SDK 34"
+   ],
+   "source": "miui-updates-tracker + play catalog"
+  },
+  {
+   "model": "Xiaomi22021211RG",
+   "manufacturer": "Xiaomi",
+   "code": "22021211RG",
+   "name": "POCO F4",
+   "brand": "poco",
+   "released": "2023-10-04",
+   "versions": [
+    "SDK 34"
+   ],
+   "source": "miui-updates-tracker + play catalog"
+  },
+  {
+   "model": "Xiaomi22021211RI",
+   "manufacturer": "Xiaomi",
+   "code": "22021211RI",
+   "name": "POCO F4",
+   "brand": "poco",
    "released": "2023-10-04",
    "versions": [
     "SDK 34"
@@ -3211,11 +3722,95 @@
    "source": "miui-updates-tracker + play catalog"
   },
   {
+   "model": "Xiaomi22041216G",
+   "manufacturer": "Xiaomi",
+   "code": "22041216G",
+   "name": "POCO X4 GT",
+   "brand": "poco",
+   "released": "2023-10-04",
+   "versions": [
+    "SDK 34"
+   ],
+   "source": "miui-updates-tracker + play catalog"
+  },
+  {
+   "model": "Xiaomi22041216I",
+   "manufacturer": "Xiaomi",
+   "code": "22041216I",
+   "name": "Redmi K50i",
+   "brand": "redmi",
+   "released": "2023-10-04",
+   "versions": [
+    "SDK 34"
+   ],
+   "source": "miui-updates-tracker + play catalog"
+  },
+  {
    "model": "Xiaomi22041219C",
    "manufacturer": "Xiaomi",
    "code": "22041219C",
    "name": "Redmi Note 11E",
    "brand": "redmi",
+   "released": "2023-10-04",
+   "versions": [
+    "SDK 34"
+   ],
+   "source": "miui-updates-tracker + play catalog"
+  },
+  {
+   "model": "Xiaomi22041219G",
+   "manufacturer": "Xiaomi",
+   "code": "22041219G",
+   "name": "Redmi 10 5G",
+   "brand": "redmi",
+   "released": "2023-10-04",
+   "versions": [
+    "SDK 34"
+   ],
+   "source": "miui-updates-tracker + play catalog"
+  },
+  {
+   "model": "Xiaomi22041219I",
+   "manufacturer": "Xiaomi",
+   "code": "22041219I",
+   "name": "Redmi 11 Prime 5G",
+   "brand": "redmi",
+   "released": "2023-10-04",
+   "versions": [
+    "SDK 34"
+   ],
+   "source": "miui-updates-tracker + play catalog"
+  },
+  {
+   "model": "Xiaomi22041219NY",
+   "manufacturer": "Xiaomi",
+   "code": "22041219NY",
+   "name": "Redmi 10 5G",
+   "brand": "redmi",
+   "released": "2023-10-04",
+   "versions": [
+    "SDK 34"
+   ],
+   "source": "miui-updates-tracker + play catalog"
+  },
+  {
+   "model": "Xiaomi22041219PG",
+   "manufacturer": "Xiaomi",
+   "code": "22041219PG",
+   "name": "POCO M4 5G",
+   "brand": "poco",
+   "released": "2023-10-04",
+   "versions": [
+    "SDK 34"
+   ],
+   "source": "miui-updates-tracker + play catalog"
+  },
+  {
+   "model": "Xiaomi22041219PI",
+   "manufacturer": "Xiaomi",
+   "code": "22041219PI",
+   "name": "POCO M4 5G",
+   "brand": "poco",
    "released": "2023-10-04",
    "versions": [
     "SDK 34"
@@ -3307,6 +3902,30 @@
    "source": "miui-updates-tracker + play catalog"
   },
   {
+   "model": "Xiaomi22101320G",
+   "manufacturer": "Xiaomi",
+   "code": "22101320G",
+   "name": "POCO X5 Pro 5G",
+   "brand": "poco",
+   "released": "2023-10-04",
+   "versions": [
+    "SDK 34"
+   ],
+   "source": "miui-updates-tracker + play catalog"
+  },
+  {
+   "model": "Xiaomi22101320I",
+   "manufacturer": "Xiaomi",
+   "code": "22101320I",
+   "name": "POCO X5 Pro 5G",
+   "brand": "poco",
+   "released": "2023-10-04",
+   "versions": [
+    "SDK 34"
+   ],
+   "source": "miui-updates-tracker + play catalog"
+  },
+  {
    "model": "Xiaomi22120RN86G",
    "manufacturer": "Xiaomi",
    "code": "22120RN86G",
@@ -3355,46 +3974,22 @@
    "source": "miui-updates-tracker + play catalog"
   },
   {
+   "model": "Xiaomi22127PC95I",
+   "manufacturer": "Xiaomi",
+   "code": "22127PC95I",
+   "name": "POCO C55",
+   "brand": "poco",
+   "released": "2023-10-04",
+   "versions": [
+    "SDK 34"
+   ],
+   "source": "miui-updates-tracker + play catalog"
+  },
+  {
    "model": "Xiaomi2212ARNC4L",
    "manufacturer": "Xiaomi",
    "code": "2212ARNC4L",
    "name": "Redmi 12C",
-   "brand": "redmi",
-   "released": "2023-10-04",
-   "versions": [
-    "SDK 34"
-   ],
-   "source": "miui-updates-tracker + play catalog"
-  },
-  {
-   "model": "Xiaomi23129RN51H",
-   "manufacturer": "Xiaomi",
-   "code": "23129RN51H",
-   "name": "Redmi A3",
-   "brand": "redmi",
-   "released": "2023-10-04",
-   "versions": [
-    "SDK 34"
-   ],
-   "source": "miui-updates-tracker + play catalog"
-  },
-  {
-   "model": "Xiaomi23129RN51X",
-   "manufacturer": "Xiaomi",
-   "code": "23129RN51X",
-   "name": "Redmi A3",
-   "brand": "redmi",
-   "released": "2023-10-04",
-   "versions": [
-    "SDK 34"
-   ],
-   "source": "miui-updates-tracker + play catalog"
-  },
-  {
-   "model": "Xiaomi2312CRNCCL",
-   "manufacturer": "Xiaomi",
-   "code": "2312CRNCCL",
-   "name": "Redmi A3",
    "brand": "redmi",
    "released": "2023-10-04",
    "versions": [
@@ -3439,10 +4034,58 @@
    "source": "miui-updates-tracker + play catalog"
   },
   {
+   "model": "XiaomiM2012K11G",
+   "manufacturer": "Xiaomi",
+   "code": "M2012K11G",
+   "name": "Mi 11i",
+   "brand": "xiaomi",
+   "released": "2023-10-04",
+   "versions": [
+    "SDK 34"
+   ],
+   "source": "miui-updates-tracker + play catalog"
+  },
+  {
+   "model": "XiaomiM2012K11I",
+   "manufacturer": "Xiaomi",
+   "code": "M2012K11I",
+   "name": "Mi 11X Pro",
+   "brand": "xiaomi",
+   "released": "2023-10-04",
+   "versions": [
+    "SDK 34"
+   ],
+   "source": "miui-updates-tracker + play catalog"
+  },
+  {
    "model": "XiaomiM2102K1AC",
    "manufacturer": "Xiaomi",
    "code": "M2102K1AC",
    "name": "Mi 11 Pro",
+   "brand": "xiaomi",
+   "released": "2023-10-04",
+   "versions": [
+    "SDK 34"
+   ],
+   "source": "miui-updates-tracker + play catalog"
+  },
+  {
+   "model": "XiaomiM2102K1C",
+   "manufacturer": "Xiaomi",
+   "code": "M2102K1C",
+   "name": "Mi 11 Ultra",
+   "brand": "xiaomi",
+   "released": "2023-10-04",
+   "versions": [
+    "SDK 34"
+   ],
+   "source": "miui-updates-tracker + play catalog"
+  },
+  {
+   "model": "XiaomiM2102K1G",
+   "manufacturer": "Xiaomi",
+   "code": "M2102K1G",
+   "name": "Mi 11 Ultra",
    "brand": "xiaomi",
    "released": "2023-10-04",
    "versions": [
@@ -3503,6 +4146,18 @@
    "manufacturer": "vivo",
    "code": "I2220",
    "name": "iQOO 12",
+   "brand": "vivo",
+   "released": "2023-10-04",
+   "versions": [
+    "SDK 34"
+   ],
+   "source": "dumps.tadiphone.dev firmware + play catalog"
+  },
+  {
+   "model": "vivoV2219",
+   "manufacturer": "vivo",
+   "code": "V2219",
+   "name": "X90 Pro",
    "brand": "vivo",
    "released": "2023-10-04",
    "versions": [
@@ -5252,6 +5907,21 @@
    "source": "endoflife.date/motorola-mobility + play catalog"
   },
   {
+   "model": "motorolamotorola razr plus 2024",
+   "manufacturer": "motorola",
+   "code": "motorola razr plus 2024",
+   "name": "motorola razr+ 2024",
+   "brand": "motorola",
+   "released": "2024-06-01",
+   "versions": [
+    "SDK 34",
+    "SDK 35",
+    "SDK 36",
+    "SDK 37"
+   ],
+   "source": "endoflife.date/motorola-mobility + play catalog"
+  },
+  {
    "model": "motorolamotorola edge 50",
    "manufacturer": "motorola",
    "code": "motorola edge 50",
@@ -5952,6 +6622,66 @@
    "source": "miui-updates-tracker + play catalog"
   },
   {
+   "model": "Xiaomi22081212C",
+   "manufacturer": "Xiaomi",
+   "code": "22081212C",
+   "name": "Xiaomi 12T Pro",
+   "brand": "xiaomi",
+   "released": "2024-09-03",
+   "versions": [
+    "SDK 35"
+   ],
+   "source": "miui-updates-tracker + play catalog"
+  },
+  {
+   "model": "Xiaomi22081212R",
+   "manufacturer": "Xiaomi",
+   "code": "22081212R",
+   "name": "Xiaomi 12T Pro",
+   "brand": "xiaomi",
+   "released": "2024-09-03",
+   "versions": [
+    "SDK 35"
+   ],
+   "source": "miui-updates-tracker + play catalog"
+  },
+  {
+   "model": "Xiaomi22081212UG",
+   "manufacturer": "Xiaomi",
+   "code": "22081212UG",
+   "name": "Xiaomi 12T Pro",
+   "brand": "xiaomi",
+   "released": "2024-09-03",
+   "versions": [
+    "SDK 35"
+   ],
+   "source": "miui-updates-tracker + play catalog"
+  },
+  {
+   "model": "Xiaomi2210129SG",
+   "manufacturer": "Xiaomi",
+   "code": "2210129SG",
+   "name": "Xiaomi 13 Lite",
+   "brand": "xiaomi",
+   "released": "2024-09-03",
+   "versions": [
+    "SDK 35"
+   ],
+   "source": "miui-updates-tracker + play catalog"
+  },
+  {
+   "model": "Xiaomi22200414R",
+   "manufacturer": "Xiaomi",
+   "code": "22200414R",
+   "name": "Xiaomi 12T Pro",
+   "brand": "xiaomi",
+   "released": "2024-09-03",
+   "versions": [
+    "SDK 35"
+   ],
+   "source": "miui-updates-tracker + play catalog"
+  },
+  {
    "model": "Xiaomi23013RK75C",
    "manufacturer": "Xiaomi",
    "code": "23013RK75C",
@@ -6005,6 +6735,30 @@
    "code": "23046PNC9C",
    "name": "Xiaomi Civi 3",
    "brand": "xiaomi",
+   "released": "2024-09-03",
+   "versions": [
+    "SDK 35"
+   ],
+   "source": "miui-updates-tracker + play catalog"
+  },
+  {
+   "model": "Xiaomi23049PCD8G",
+   "manufacturer": "Xiaomi",
+   "code": "23049PCD8G",
+   "name": "POCO F5",
+   "brand": "poco",
+   "released": "2024-09-03",
+   "versions": [
+    "SDK 35"
+   ],
+   "source": "miui-updates-tracker + play catalog"
+  },
+  {
+   "model": "Xiaomi23049PCD8I",
+   "manufacturer": "Xiaomi",
+   "code": "23049PCD8I",
+   "name": "POCO F5",
+   "brand": "poco",
    "released": "2024-09-03",
    "versions": [
     "SDK 35"
@@ -6084,6 +6838,42 @@
    "source": "miui-updates-tracker + play catalog"
   },
   {
+   "model": "Xiaomi23076PC4BI",
+   "manufacturer": "Xiaomi",
+   "code": "23076PC4BI",
+   "name": "POCO M6 Pro 5G",
+   "brand": "poco",
+   "released": "2024-09-03",
+   "versions": [
+    "SDK 35"
+   ],
+   "source": "miui-updates-tracker + play catalog"
+  },
+  {
+   "model": "Xiaomi23076RA4BR",
+   "manufacturer": "Xiaomi",
+   "code": "23076RA4BR",
+   "name": "Redmi 12 5G",
+   "brand": "redmi",
+   "released": "2024-09-03",
+   "versions": [
+    "SDK 35"
+   ],
+   "source": "miui-updates-tracker + play catalog"
+  },
+  {
+   "model": "Xiaomi23076RN8DY",
+   "manufacturer": "Xiaomi",
+   "code": "23076RN8DY",
+   "name": "Redmi 12 5G",
+   "brand": "redmi",
+   "released": "2024-09-03",
+   "versions": [
+    "SDK 35"
+   ],
+   "source": "miui-updates-tracker + play catalog"
+  },
+  {
    "model": "Xiaomi23100RN82L",
    "manufacturer": "Xiaomi",
    "code": "23100RN82L",
@@ -6113,6 +6903,30 @@
    "code": "23108RN04Y",
    "name": "Redmi 13C",
    "brand": "redmi",
+   "released": "2024-09-03",
+   "versions": [
+    "SDK 35"
+   ],
+   "source": "miui-updates-tracker + play catalog"
+  },
+  {
+   "model": "Xiaomi2310FPCA4G",
+   "manufacturer": "Xiaomi",
+   "code": "2310FPCA4G",
+   "name": "POCO C65",
+   "brand": "poco",
+   "released": "2024-09-03",
+   "versions": [
+    "SDK 35"
+   ],
+   "source": "miui-updates-tracker + play catalog"
+  },
+  {
+   "model": "Xiaomi2310FPCA4I",
+   "manufacturer": "Xiaomi",
+   "code": "2310FPCA4I",
+   "name": "POCO C65",
+   "brand": "poco",
    "released": "2024-09-03",
    "versions": [
     "SDK 35"
@@ -6204,10 +7018,22 @@
    "source": "miui-updates-tracker + play catalog"
   },
   {
-   "model": "Xiaomi25028RN03A",
+   "model": "XiaomiA201XM",
    "manufacturer": "Xiaomi",
-   "code": "25028RN03A",
-   "name": "Redmi A5",
+   "code": "A201XM",
+   "name": "Xiaomi 12T Pro",
+   "brand": "xiaomi",
+   "released": "2024-09-03",
+   "versions": [
+    "SDK 35"
+   ],
+   "source": "miui-updates-tracker + play catalog"
+  },
+  {
+   "model": "XiaomiA401XM",
+   "manufacturer": "Xiaomi",
+   "code": "A401XM",
+   "name": "Redmi 12 5G",
    "brand": "redmi",
    "released": "2024-09-03",
    "versions": [
@@ -6216,34 +7042,10 @@
    "source": "miui-updates-tracker + play catalog"
   },
   {
-   "model": "Xiaomi25028RN03I",
+   "model": "XiaomiXIG03",
    "manufacturer": "Xiaomi",
-   "code": "25028RN03I",
-   "name": "Redmi A5",
-   "brand": "redmi",
-   "released": "2024-09-03",
-   "versions": [
-    "SDK 35"
-   ],
-   "source": "miui-updates-tracker + play catalog"
-  },
-  {
-   "model": "Xiaomi25028RN03L",
-   "manufacturer": "Xiaomi",
-   "code": "25028RN03L",
-   "name": "Redmi A5",
-   "brand": "redmi",
-   "released": "2024-09-03",
-   "versions": [
-    "SDK 35"
-   ],
-   "source": "miui-updates-tracker + play catalog"
-  },
-  {
-   "model": "Xiaomi25028RN03Y",
-   "manufacturer": "Xiaomi",
-   "code": "25028RN03Y",
-   "name": "Redmi A5",
+   "code": "XIG03",
+   "name": "Redmi 12 5G",
    "brand": "redmi",
    "released": "2024-09-03",
    "versions": [
@@ -6300,6 +7102,18 @@
    "source": "dumps.tadiphone.dev firmware + play catalog"
   },
   {
+   "model": "realmeRMX5032",
+   "manufacturer": "realme",
+   "code": "RMX5032",
+   "name": "realme P3 Pro 5G",
+   "brand": "realme",
+   "released": "2024-09-03",
+   "versions": [
+    "SDK 35"
+   ],
+   "source": "dumps.tadiphone.dev firmware + play catalog"
+  },
+  {
    "model": "realmeRMX5051",
    "manufacturer": "realme",
    "code": "RMX5051",
@@ -6316,6 +7130,18 @@
    "manufacturer": "realme",
    "code": "RMX5054",
    "name": "realme 14 Pro+ 5G",
+   "brand": "realme",
+   "released": "2024-09-03",
+   "versions": [
+    "SDK 35"
+   ],
+   "source": "dumps.tadiphone.dev firmware + play catalog"
+  },
+  {
+   "model": "realmeRMX5061",
+   "manufacturer": "realme",
+   "code": "RMX5061",
+   "name": "RMX5061",
    "brand": "realme",
    "released": "2024-09-03",
    "versions": [
@@ -6979,7 +7805,7 @@
    "model": "motorolamotorola razr ultra 2025",
    "manufacturer": "motorola",
    "code": "motorola razr ultra 2025",
-   "name": "motorola razr 60 ultra",
+   "name": "motorola razr ultra 2025",
    "brand": "motorola",
    "released": "2025-02-01",
    "versions": [
@@ -7512,6 +8338,20 @@
    "manufacturer": "motorola",
    "code": "motorola razr 60s",
    "name": "motorola razr 60s",
+   "brand": "motorola",
+   "released": "2025-03-01",
+   "versions": [
+    "SDK 35",
+    "SDK 36",
+    "SDK 37"
+   ],
+   "source": "endoflife.date/motorola-mobility + play catalog"
+  },
+  {
+   "model": "motorolamotorola razr plus 2025",
+   "manufacturer": "motorola",
+   "code": "motorola razr plus 2025",
+   "name": "motorola razr+ 2025",
    "brand": "motorola",
    "released": "2025-03-01",
    "versions": [
@@ -8292,11 +9132,47 @@
    "source": "miui-updates-tracker + play catalog"
   },
   {
+   "model": "Xiaomi23078PND5G",
+   "manufacturer": "Xiaomi",
+   "code": "23078PND5G",
+   "name": "Xiaomi 13T Pro",
+   "brand": "xiaomi",
+   "released": "2025-06-10",
+   "versions": [
+    "SDK 36"
+   ],
+   "source": "miui-updates-tracker + play catalog"
+  },
+  {
    "model": "Xiaomi23078RKD5C",
    "manufacturer": "Xiaomi",
    "code": "23078RKD5C",
    "name": "Redmi K60 Ultra",
    "brand": "redmi",
+   "released": "2025-06-10",
+   "versions": [
+    "SDK 36"
+   ],
+   "source": "miui-updates-tracker + play catalog"
+  },
+  {
+   "model": "Xiaomi23088PND5R",
+   "manufacturer": "Xiaomi",
+   "code": "23088PND5R",
+   "name": "Xiaomi 13T Pro",
+   "brand": "xiaomi",
+   "released": "2025-06-10",
+   "versions": [
+    "SDK 36"
+   ],
+   "source": "miui-updates-tracker + play catalog"
+  },
+  {
+   "model": "Xiaomi2308CPXD0C",
+   "manufacturer": "Xiaomi",
+   "code": "2308CPXD0C",
+   "name": "MIX Fold 3",
+   "brand": "xiaomi",
    "released": "2025-06-10",
    "versions": [
     "SDK 36"
@@ -8328,10 +9204,70 @@
    "source": "miui-updates-tracker + play catalog"
   },
   {
-   "model": "Xiaomi23113RKC6C",
+   "model": "Xiaomi23113RKC6G",
    "manufacturer": "Xiaomi",
-   "code": "23113RKC6C",
-   "name": "Redmi K70",
+   "code": "23113RKC6G",
+   "name": "POCO F6 Pro",
+   "brand": "poco",
+   "released": "2025-06-10",
+   "versions": [
+    "SDK 36"
+   ],
+   "source": "miui-updates-tracker + play catalog"
+  },
+  {
+   "model": "Xiaomi2311DRK48G",
+   "manufacturer": "Xiaomi",
+   "code": "2311DRK48G",
+   "name": "POCO X6 Pro 5G",
+   "brand": "poco",
+   "released": "2025-06-10",
+   "versions": [
+    "SDK 36"
+   ],
+   "source": "miui-updates-tracker + play catalog"
+  },
+  {
+   "model": "Xiaomi2311DRK48I",
+   "manufacturer": "Xiaomi",
+   "code": "2311DRK48I",
+   "name": "POCO X6 Pro 5G",
+   "brand": "poco",
+   "released": "2025-06-10",
+   "versions": [
+    "SDK 36"
+   ],
+   "source": "miui-updates-tracker + play catalog"
+  },
+  {
+   "model": "Xiaomi23122PCD1G",
+   "manufacturer": "Xiaomi",
+   "code": "23122PCD1G",
+   "name": "POCO X6 5G",
+   "brand": "poco",
+   "released": "2025-06-10",
+   "versions": [
+    "SDK 36"
+   ],
+   "source": "miui-updates-tracker + play catalog"
+  },
+  {
+   "model": "Xiaomi23122PCD1I",
+   "manufacturer": "Xiaomi",
+   "code": "23122PCD1I",
+   "name": "POCO X6 5G",
+   "brand": "poco",
+   "released": "2025-06-10",
+   "versions": [
+    "SDK 36"
+   ],
+   "source": "miui-updates-tracker + play catalog"
+  },
+  {
+   "model": "Xiaomi23129RN51H",
+   "manufacturer": "Xiaomi",
+   "code": "23129RN51H",
+   "name": "Redmi A3",
    "brand": "redmi",
    "released": "2025-06-10",
    "versions": [
@@ -8340,22 +9276,10 @@
    "source": "miui-updates-tracker + play catalog"
   },
   {
-   "model": "Xiaomi23116PN5BC",
+   "model": "Xiaomi23129RN51X",
    "manufacturer": "Xiaomi",
-   "code": "23116PN5BC",
-   "name": "Xiaomi 14 Pro",
-   "brand": "xiaomi",
-   "released": "2025-06-10",
-   "versions": [
-    "SDK 36"
-   ],
-   "source": "miui-updates-tracker + play catalog"
-  },
-  {
-   "model": "Xiaomi23117RK66C",
-   "manufacturer": "Xiaomi",
-   "code": "23117RK66C",
-   "name": "Redmi K70 Pro",
+   "code": "23129RN51X",
+   "name": "Redmi A3",
    "brand": "redmi",
    "released": "2025-06-10",
    "versions": [
@@ -8364,11 +9288,11 @@
    "source": "miui-updates-tracker + play catalog"
   },
   {
-   "model": "Xiaomi2311BPN23C",
+   "model": "Xiaomi2312BPC51H",
    "manufacturer": "Xiaomi",
-   "code": "2311BPN23C",
-   "name": "Xiaomi 14 Pro",
-   "brand": "xiaomi",
+   "code": "2312BPC51H",
+   "name": "POCO C61",
+   "brand": "poco",
    "released": "2025-06-10",
    "versions": [
     "SDK 36"
@@ -8376,35 +9300,11 @@
    "source": "miui-updates-tracker + play catalog"
   },
   {
-   "model": "Xiaomi2311DRK48C",
+   "model": "Xiaomi2312BPC51X",
    "manufacturer": "Xiaomi",
-   "code": "2311DRK48C",
-   "name": "Redmi K70E",
-   "brand": "redmi",
-   "released": "2025-06-10",
-   "versions": [
-    "SDK 36"
-   ],
-   "source": "miui-updates-tracker + play catalog"
-  },
-  {
-   "model": "Xiaomi23127PN0CC",
-   "manufacturer": "Xiaomi",
-   "code": "23127PN0CC",
-   "name": "Xiaomi 14",
-   "brand": "xiaomi",
-   "released": "2025-06-10",
-   "versions": [
-    "SDK 36"
-   ],
-   "source": "miui-updates-tracker + play catalog"
-  },
-  {
-   "model": "Xiaomi23127PN0CG",
-   "manufacturer": "Xiaomi",
-   "code": "23127PN0CG",
-   "name": "Xiaomi 14",
-   "brand": "xiaomi",
+   "code": "2312BPC51X",
+   "name": "POCO C61",
+   "brand": "poco",
    "released": "2025-06-10",
    "versions": [
     "SDK 36"
@@ -8416,6 +9316,18 @@
    "manufacturer": "Xiaomi",
    "code": "2312CRAD3C",
    "name": "Redmi Note 13 Pro 5G",
+   "brand": "redmi",
+   "released": "2025-06-10",
+   "versions": [
+    "SDK 36"
+   ],
+   "source": "miui-updates-tracker + play catalog"
+  },
+  {
+   "model": "Xiaomi2312CRNCCL",
+   "manufacturer": "Xiaomi",
+   "code": "2312CRNCCL",
+   "name": "Redmi A3",
    "brand": "redmi",
    "released": "2025-06-10",
    "versions": [
@@ -8460,23 +9372,11 @@
    "source": "miui-updates-tracker + play catalog"
   },
   {
-   "model": "Xiaomi24030PN60G",
+   "model": "Xiaomi2312FPCA6G",
    "manufacturer": "Xiaomi",
-   "code": "24030PN60G",
-   "name": "Xiaomi 14 Ultra",
-   "brand": "xiaomi",
-   "released": "2025-06-10",
-   "versions": [
-    "SDK 36"
-   ],
-   "source": "miui-updates-tracker + play catalog"
-  },
-  {
-   "model": "Xiaomi24031PN0DC",
-   "manufacturer": "Xiaomi",
-   "code": "24031PN0DC",
-   "name": "Xiaomi 14 Ultra",
-   "brand": "xiaomi",
+   "code": "2312FPCA6G",
+   "name": "POCO M6 Pro",
+   "brand": "poco",
    "released": "2025-06-10",
    "versions": [
     "SDK 36"
@@ -8556,6 +9456,18 @@
    "source": "miui-updates-tracker + play catalog"
   },
   {
+   "model": "Xiaomi2404APC5FG",
+   "manufacturer": "Xiaomi",
+   "code": "2404APC5FG",
+   "name": "POCO M6",
+   "brand": "poco",
+   "released": "2025-06-10",
+   "versions": [
+    "SDK 36"
+   ],
+   "source": "miui-updates-tracker + play catalog"
+  },
+  {
    "model": "Xiaomi2404ARN45A",
    "manufacturer": "Xiaomi",
    "code": "2404ARN45A",
@@ -8568,11 +9480,11 @@
    "source": "miui-updates-tracker + play catalog"
   },
   {
-   "model": "Xiaomi24069RA21C",
+   "model": "Xiaomi24066PC95I",
    "manufacturer": "Xiaomi",
-   "code": "24069RA21C",
-   "name": "Redmi Turbo 3",
-   "brand": "redmi",
+   "code": "24066PC95I",
+   "name": "POCO M6 Plus 5G",
+   "brand": "poco",
    "released": "2025-06-10",
    "versions": [
     "SDK 36"
@@ -8580,11 +9492,23 @@
    "source": "miui-updates-tracker + play catalog"
   },
   {
-   "model": "Xiaomi2406APNFAG",
+   "model": "Xiaomi24069PC21G",
    "manufacturer": "Xiaomi",
-   "code": "2406APNFAG",
-   "name": "Xiaomi 14T",
-   "brand": "xiaomi",
+   "code": "24069PC21G",
+   "name": "POCO F6",
+   "brand": "poco",
+   "released": "2025-06-10",
+   "versions": [
+    "SDK 36"
+   ],
+   "source": "miui-updates-tracker + play catalog"
+  },
+  {
+   "model": "Xiaomi24069PC21I",
+   "manufacturer": "Xiaomi",
+   "code": "24069PC21I",
+   "name": "POCO F6",
+   "brand": "poco",
    "released": "2025-06-10",
    "versions": [
     "SDK 36"
@@ -8604,10 +9528,22 @@
    "source": "miui-updates-tracker + play catalog"
   },
   {
-   "model": "Xiaomi2407FRK8EC",
+   "model": "Xiaomi2406ERN9CI",
    "manufacturer": "Xiaomi",
-   "code": "2407FRK8EC",
-   "name": "Redmi K70 Ultra",
+   "code": "2406ERN9CI",
+   "name": "Redmi 13 5G",
+   "brand": "redmi",
+   "released": "2025-06-10",
+   "versions": [
+    "SDK 36"
+   ],
+   "source": "miui-updates-tracker + play catalog"
+  },
+  {
+   "model": "Xiaomi24090RA29C",
+   "manufacturer": "Xiaomi",
+   "code": "24090RA29C",
+   "name": "Redmi Note 14 Pro",
    "brand": "redmi",
    "released": "2025-06-10",
    "versions": [
@@ -8640,11 +9576,11 @@
    "source": "miui-updates-tracker + play catalog"
   },
   {
-   "model": "Xiaomi24094RAD4C",
+   "model": "Xiaomi24095PCADG",
    "manufacturer": "Xiaomi",
-   "code": "24094RAD4C",
-   "name": "Redmi Note 14 5G",
-   "brand": "redmi",
+   "code": "24095PCADG",
+   "name": "POCO X7",
+   "brand": "poco",
    "released": "2025-06-10",
    "versions": [
     "SDK 36"
@@ -8652,23 +9588,11 @@
    "source": "miui-updates-tracker + play catalog"
   },
   {
-   "model": "Xiaomi24094RAD4G",
+   "model": "Xiaomi24095PCADI",
    "manufacturer": "Xiaomi",
-   "code": "24094RAD4G",
-   "name": "Redmi Note 14 5G",
-   "brand": "redmi",
-   "released": "2025-06-10",
-   "versions": [
-    "SDK 36"
-   ],
-   "source": "miui-updates-tracker + play catalog"
-  },
-  {
-   "model": "Xiaomi24094RAD4I",
-   "manufacturer": "Xiaomi",
-   "code": "24094RAD4I",
-   "name": "Redmi Note 14 5G",
-   "brand": "redmi",
+   "code": "24095PCADI",
+   "name": "POCO X7",
+   "brand": "poco",
    "released": "2025-06-10",
    "versions": [
     "SDK 36"
@@ -8712,11 +9636,23 @@
    "source": "miui-updates-tracker + play catalog"
   },
   {
-   "model": "Xiaomi2410DPN6CC",
+   "model": "Xiaomi24108PCE2I",
    "manufacturer": "Xiaomi",
-   "code": "2410DPN6CC",
-   "name": "Xiaomi 15 Pro",
-   "brand": "xiaomi",
+   "code": "24108PCE2I",
+   "name": "POCO M7 5G",
+   "brand": "poco",
+   "released": "2025-06-10",
+   "versions": [
+    "SDK 36"
+   ],
+   "source": "miui-updates-tracker + play catalog"
+  },
+  {
+   "model": "Xiaomi2410FPCC5G",
+   "manufacturer": "Xiaomi",
+   "code": "2410FPCC5G",
+   "name": "POCO C75",
+   "brand": "poco",
    "released": "2025-06-10",
    "versions": [
     "SDK 36"
@@ -8748,6 +9684,30 @@
    "source": "miui-updates-tracker + play catalog"
   },
   {
+   "model": "Xiaomi24116PCC1I",
+   "manufacturer": "Xiaomi",
+   "code": "24116PCC1I",
+   "name": "POCO C75 5G",
+   "brand": "poco",
+   "released": "2025-06-10",
+   "versions": [
+    "SDK 36"
+   ],
+   "source": "miui-updates-tracker + play catalog"
+  },
+  {
+   "model": "Xiaomi24116RACCG",
+   "manufacturer": "Xiaomi",
+   "code": "24116RACCG",
+   "name": "Redmi Note 14 Pro",
+   "brand": "redmi",
+   "released": "2025-06-10",
+   "versions": [
+    "SDK 36"
+   ],
+   "source": "miui-updates-tracker + play catalog"
+  },
+  {
    "model": "Xiaomi24116RNC1I",
    "manufacturer": "Xiaomi",
    "code": "24116RNC1I",
@@ -8760,10 +9720,10 @@
    "source": "miui-updates-tracker + play catalog"
   },
   {
-   "model": "Xiaomi24117RK2CC",
+   "model": "Xiaomi2411DRN47I",
    "manufacturer": "Xiaomi",
-   "code": "24117RK2CC",
-   "name": "Redmi K80",
+   "code": "2411DRN47I",
+   "name": "Redmi 14C 5G",
    "brand": "redmi",
    "released": "2025-06-10",
    "versions": [
@@ -8772,10 +9732,22 @@
    "source": "miui-updates-tracker + play catalog"
   },
   {
-   "model": "Xiaomi24122RKC7C",
+   "model": "Xiaomi25057PC09I",
    "manufacturer": "Xiaomi",
-   "code": "24122RKC7C",
-   "name": "Redmi K80 Pro",
+   "code": "25057PC09I",
+   "name": "POCO M7 Plus 5G",
+   "brand": "poco",
+   "released": "2025-06-10",
+   "versions": [
+    "SDK 36"
+   ],
+   "source": "miui-updates-tracker + play catalog"
+  },
+  {
+   "model": "Xiaomi25057RN09E",
+   "manufacturer": "Xiaomi",
+   "code": "25057RN09E",
+   "name": "Redmi 15 5G",
    "brand": "redmi",
    "released": "2025-06-10",
    "versions": [
@@ -8784,46 +9756,10 @@
    "source": "miui-updates-tracker + play catalog"
   },
   {
-   "model": "Xiaomi24129PN74C",
+   "model": "Xiaomi25057RN09G",
    "manufacturer": "Xiaomi",
-   "code": "24129PN74C",
-   "name": "Xiaomi 15",
-   "brand": "xiaomi",
-   "released": "2025-06-10",
-   "versions": [
-    "SDK 36"
-   ],
-   "source": "miui-updates-tracker + play catalog"
-  },
-  {
-   "model": "Xiaomi24129PN74G",
-   "manufacturer": "Xiaomi",
-   "code": "24129PN74G",
-   "name": "Xiaomi 15",
-   "brand": "xiaomi",
-   "released": "2025-06-10",
-   "versions": [
-    "SDK 36"
-   ],
-   "source": "miui-updates-tracker + play catalog"
-  },
-  {
-   "model": "Xiaomi24129PN74I",
-   "manufacturer": "Xiaomi",
-   "code": "24129PN74I",
-   "name": "Xiaomi 15",
-   "brand": "xiaomi",
-   "released": "2025-06-10",
-   "versions": [
-    "SDK 36"
-   ],
-   "source": "miui-updates-tracker + play catalog"
-  },
-  {
-   "model": "Xiaomi24129RT7CC",
-   "manufacturer": "Xiaomi",
-   "code": "24129RT7CC",
-   "name": "Redmi Turbo 4",
+   "code": "25057RN09G",
+   "name": "Redmi 15 5G",
    "brand": "redmi",
    "released": "2025-06-10",
    "versions": [
@@ -8832,58 +9768,10 @@
    "source": "miui-updates-tracker + play catalog"
   },
   {
-   "model": "Xiaomi25010PN30C",
+   "model": "Xiaomi25057RN09I",
    "manufacturer": "Xiaomi",
-   "code": "25010PN30C",
-   "name": "Xiaomi 15 Ultra",
-   "brand": "xiaomi",
-   "released": "2025-06-10",
-   "versions": [
-    "SDK 36"
-   ],
-   "source": "miui-updates-tracker + play catalog"
-  },
-  {
-   "model": "Xiaomi25010PN30G",
-   "manufacturer": "Xiaomi",
-   "code": "25010PN30G",
-   "name": "Xiaomi 15 Ultra",
-   "brand": "xiaomi",
-   "released": "2025-06-10",
-   "versions": [
-    "SDK 36"
-   ],
-   "source": "miui-updates-tracker + play catalog"
-  },
-  {
-   "model": "Xiaomi25010PN30I",
-   "manufacturer": "Xiaomi",
-   "code": "25010PN30I",
-   "name": "Xiaomi 15 Ultra",
-   "brand": "xiaomi",
-   "released": "2025-06-10",
-   "versions": [
-    "SDK 36"
-   ],
-   "source": "miui-updates-tracker + play catalog"
-  },
-  {
-   "model": "Xiaomi25019PNF3C",
-   "manufacturer": "Xiaomi",
-   "code": "25019PNF3C",
-   "name": "Xiaomi 15 Ultra",
-   "brand": "xiaomi",
-   "released": "2025-06-10",
-   "versions": [
-    "SDK 36"
-   ],
-   "source": "miui-updates-tracker + play catalog"
-  },
-  {
-   "model": "Xiaomi2502FRA65G",
-   "manufacturer": "Xiaomi",
-   "code": "2502FRA65G",
-   "name": "Redmi Note 14S",
+   "code": "25057RN09I",
+   "name": "Redmi 15 5G",
    "brand": "redmi",
    "released": "2025-06-10",
    "versions": [
@@ -8892,22 +9780,10 @@
    "source": "miui-updates-tracker + play catalog"
   },
   {
-   "model": "Xiaomi25042PN24C",
+   "model": "Xiaomi25057RN09R",
    "manufacturer": "Xiaomi",
-   "code": "25042PN24C",
-   "name": "Xiaomi 15S Pro",
-   "brand": "xiaomi",
-   "released": "2025-06-10",
-   "versions": [
-    "SDK 36"
-   ],
-   "source": "miui-updates-tracker + play catalog"
-  },
-  {
-   "model": "Xiaomi25053RT47C",
-   "manufacturer": "Xiaomi",
-   "code": "25053RT47C",
-   "name": "Redmi Turbo 4 Pro",
+   "code": "25057RN09R",
+   "name": "Redmi 15 5G",
    "brand": "redmi",
    "released": "2025-06-10",
    "versions": [
@@ -8916,11 +9792,23 @@
    "source": "miui-updates-tracker + play catalog"
   },
   {
-   "model": "Xiaomi25060RK16C",
+   "model": "Xiaomi25062PC34E",
    "manufacturer": "Xiaomi",
-   "code": "25060RK16C",
-   "name": "Redmi K80 Ultra",
-   "brand": "redmi",
+   "code": "25062PC34E",
+   "name": "POCO M7",
+   "brand": "poco",
+   "released": "2025-06-10",
+   "versions": [
+    "SDK 36"
+   ],
+   "source": "miui-updates-tracker + play catalog"
+  },
+  {
+   "model": "Xiaomi25062PC34G",
+   "manufacturer": "Xiaomi",
+   "code": "25062PC34G",
+   "name": "POCO M7",
+   "brand": "poco",
    "released": "2025-06-10",
    "versions": [
     "SDK 36"
@@ -8964,11 +9852,11 @@
    "source": "miui-updates-tracker + play catalog"
   },
   {
-   "model": "Xiaomi25067PYE3C",
+   "model": "Xiaomi2508CPC2BI",
    "manufacturer": "Xiaomi",
-   "code": "25067PYE3C",
-   "name": "Xiaomi Civi 5 Pro",
-   "brand": "xiaomi",
+   "code": "2508CPC2BI",
+   "name": "POCO C85 5G",
+   "brand": "poco",
    "released": "2025-06-10",
    "versions": [
     "SDK 36"
@@ -8976,22 +9864,10 @@
    "source": "miui-updates-tracker + play catalog"
   },
   {
-   "model": "Xiaomi25069PTEBG",
+   "model": "Xiaomi25098RA98C",
    "manufacturer": "Xiaomi",
-   "code": "25069PTEBG",
-   "name": "Xiaomi 15T",
-   "brand": "xiaomi",
-   "released": "2025-06-10",
-   "versions": [
-    "SDK 36"
-   ],
-   "source": "miui-updates-tracker + play catalog"
-  },
-  {
-   "model": "Xiaomi25078RA3EA",
-   "manufacturer": "Xiaomi",
-   "code": "25078RA3EA",
-   "name": "Redmi 15C",
+   "code": "25098RA98C",
+   "name": "Redmi Note 15",
    "brand": "redmi",
    "released": "2025-06-10",
    "versions": [
@@ -9000,10 +9876,10 @@
    "source": "miui-updates-tracker + play catalog"
   },
   {
-   "model": "Xiaomi25078RA3EE",
+   "model": "Xiaomi2510DRA23E",
    "manufacturer": "Xiaomi",
-   "code": "25078RA3EE",
-   "name": "Redmi 15C",
+   "code": "2510DRA23E",
+   "name": "Redmi Note 15",
    "brand": "redmi",
    "released": "2025-06-10",
    "versions": [
@@ -9012,10 +9888,10 @@
    "source": "miui-updates-tracker + play catalog"
   },
   {
-   "model": "Xiaomi25078RA3EL",
+   "model": "Xiaomi2510DRA23G",
    "manufacturer": "Xiaomi",
-   "code": "25078RA3EL",
-   "name": "Redmi 15C",
+   "code": "2510DRA23G",
+   "name": "Redmi Note 15",
    "brand": "redmi",
    "released": "2025-06-10",
    "versions": [
@@ -9024,10 +9900,10 @@
    "source": "miui-updates-tracker + play catalog"
   },
   {
-   "model": "Xiaomi25078RA3EY",
+   "model": "Xiaomi2510DRA23L",
    "manufacturer": "Xiaomi",
-   "code": "25078RA3EY",
-   "name": "Redmi 15C",
+   "code": "2510DRA23L",
+   "name": "Redmi Note 15",
    "brand": "redmi",
    "released": "2025-06-10",
    "versions": [
@@ -9036,191 +9912,11 @@
    "source": "miui-updates-tracker + play catalog"
   },
   {
-   "model": "Xiaomi25080RABDG",
+   "model": "Xiaomi25128PC17I",
    "manufacturer": "Xiaomi",
-   "code": "25080RABDG",
-   "name": "Redmi Note 15 Pro 5G",
-   "brand": "redmi",
-   "released": "2025-06-10",
-   "versions": [
-    "SDK 36"
-   ],
-   "source": "miui-updates-tracker + play catalog"
-  },
-  {
-   "model": "Xiaomi25080RABDI",
-   "manufacturer": "Xiaomi",
-   "code": "25080RABDI",
-   "name": "Redmi Note 15 Pro 5G",
-   "brand": "redmi",
-   "released": "2025-06-10",
-   "versions": [
-    "SDK 36"
-   ],
-   "source": "miui-updates-tracker + play catalog"
-  },
-  {
-   "model": "Xiaomi25080RABDR",
-   "manufacturer": "Xiaomi",
-   "code": "25080RABDR",
-   "name": "Redmi Note 15 Pro 5G",
-   "brand": "redmi",
-   "released": "2025-06-10",
-   "versions": [
-    "SDK 36"
-   ],
-   "source": "miui-updates-tracker + play catalog"
-  },
-  {
-   "model": "Xiaomi2508CRN2BE",
-   "manufacturer": "Xiaomi",
-   "code": "2508CRN2BE",
-   "name": "Redmi 15C 5G",
-   "brand": "redmi",
-   "released": "2025-06-10",
-   "versions": [
-    "SDK 36"
-   ],
-   "source": "miui-updates-tracker + play catalog"
-  },
-  {
-   "model": "Xiaomi2508CRN2BI",
-   "manufacturer": "Xiaomi",
-   "code": "2508CRN2BI",
-   "name": "Redmi 15C 5G",
-   "brand": "redmi",
-   "released": "2025-06-10",
-   "versions": [
-    "SDK 36"
-   ],
-   "source": "miui-updates-tracker + play catalog"
-  },
-  {
-   "model": "Xiaomi25098PN5AC",
-   "manufacturer": "Xiaomi",
-   "code": "25098PN5AC",
-   "name": "Xiaomi 17 Pro",
-   "brand": "xiaomi",
-   "released": "2025-06-10",
-   "versions": [
-    "SDK 36"
-   ],
-   "source": "miui-updates-tracker + play catalog"
-  },
-  {
-   "model": "Xiaomi25098RA98G",
-   "manufacturer": "Xiaomi",
-   "code": "25098RA98G",
-   "name": "Redmi Note 15 5G",
-   "brand": "redmi",
-   "released": "2025-06-10",
-   "versions": [
-    "SDK 36"
-   ],
-   "source": "miui-updates-tracker + play catalog"
-  },
-  {
-   "model": "Xiaomi25098RA98I",
-   "manufacturer": "Xiaomi",
-   "code": "25098RA98I",
-   "name": "Redmi Note 15 5G",
-   "brand": "redmi",
-   "released": "2025-06-10",
-   "versions": [
-    "SDK 36"
-   ],
-   "source": "miui-updates-tracker + play catalog"
-  },
-  {
-   "model": "Xiaomi25098RA98T",
-   "manufacturer": "Xiaomi",
-   "code": "25098RA98T",
-   "name": "Redmi Note 15 5G",
-   "brand": "redmi",
-   "released": "2025-06-10",
-   "versions": [
-    "SDK 36"
-   ],
-   "source": "miui-updates-tracker + play catalog"
-  },
-  {
-   "model": "Xiaomi2509FPN0BC",
-   "manufacturer": "Xiaomi",
-   "code": "2509FPN0BC",
-   "name": "Xiaomi 17 Pro Max",
-   "brand": "xiaomi",
-   "released": "2025-06-10",
-   "versions": [
-    "SDK 36"
-   ],
-   "source": "miui-updates-tracker + play catalog"
-  },
-  {
-   "model": "Xiaomi25102RK69C",
-   "manufacturer": "Xiaomi",
-   "code": "25102RK69C",
-   "name": "Redmi K90 Pro Max",
-   "brand": "redmi",
-   "released": "2025-06-10",
-   "versions": [
-    "SDK 36"
-   ],
-   "source": "miui-updates-tracker + play catalog"
-  },
-  {
-   "model": "Xiaomi25102RKBEC",
-   "manufacturer": "Xiaomi",
-   "code": "25102RKBEC",
-   "name": "Redmi K90 Pro Max",
-   "brand": "redmi",
-   "released": "2025-06-10",
-   "versions": [
-    "SDK 36"
-   ],
-   "source": "miui-updates-tracker + play catalog"
-  },
-  {
-   "model": "Xiaomi25104RADAC",
-   "manufacturer": "Xiaomi",
-   "code": "25104RADAC",
-   "name": "Redmi Note 15 Pro+ 5G",
-   "brand": "redmi",
-   "released": "2025-06-10",
-   "versions": [
-    "SDK 36"
-   ],
-   "source": "miui-updates-tracker + play catalog"
-  },
-  {
-   "model": "Xiaomi2510DRK44C",
-   "manufacturer": "Xiaomi",
-   "code": "2510DRK44C",
-   "name": "Redmi K90",
-   "brand": "redmi",
-   "released": "2025-06-10",
-   "versions": [
-    "SDK 36"
-   ],
-   "source": "miui-updates-tracker + play catalog"
-  },
-  {
-   "model": "Xiaomi2510ERA8BC",
-   "manufacturer": "Xiaomi",
-   "code": "2510ERA8BC",
-   "name": "Redmi Note 15 Pro+ 5G",
-   "brand": "redmi",
-   "released": "2025-06-10",
-   "versions": [
-    "SDK 36"
-   ],
-   "source": "miui-updates-tracker + play catalog"
-  },
-  {
-   "model": "Xiaomi2511FPC34I",
-   "manufacturer": "Xiaomi",
-   "code": "2511FPC34I",
-   "name": "Redmi Turbo 5",
-   "brand": "redmi",
+   "code": "25128PC17I",
+   "name": "POCO C81",
+   "brand": "poco",
    "released": "2025-06-10",
    "versions": [
     "SDK 36"
@@ -9276,10 +9972,34 @@
    "source": "miui-updates-tracker + play catalog"
   },
   {
-   "model": "Xiaomi26021RN18I",
+   "model": "Xiaomi26020PC1AI",
    "manufacturer": "Xiaomi",
-   "code": "26021RN18I",
-   "name": "Redmi Note 17 5G",
+   "code": "26020PC1AI",
+   "name": "POCO C85x 5G",
+   "brand": "poco",
+   "released": "2025-06-10",
+   "versions": [
+    "SDK 36"
+   ],
+   "source": "miui-updates-tracker + play catalog"
+  },
+  {
+   "model": "Xiaomi26021PC18I",
+   "manufacturer": "Xiaomi",
+   "code": "26021PC18I",
+   "name": "POCO M8 Power 5G",
+   "brand": "poco",
+   "released": "2025-06-10",
+   "versions": [
+    "SDK 36"
+   ],
+   "source": "miui-updates-tracker + play catalog"
+  },
+  {
+   "model": "Xiaomi2602BRNA4I",
+   "manufacturer": "Xiaomi",
+   "code": "2602BRNA4I",
+   "name": "Redmi 15A",
    "brand": "redmi",
    "released": "2025-06-10",
    "versions": [
@@ -9288,11 +10008,11 @@
    "source": "miui-updates-tracker + play catalog"
   },
   {
-   "model": "Xiaomi2602BRT18C",
+   "model": "Xiaomi26062PC92I",
    "manufacturer": "Xiaomi",
-   "code": "2602BRT18C",
-   "name": "Redmi Turbo 5 Max",
-   "brand": "redmi",
+   "code": "26062PC92I",
+   "name": "POCO M8x 5G",
+   "brand": "poco",
    "released": "2025-06-10",
    "versions": [
     "SDK 36"
@@ -9300,10 +10020,22 @@
    "source": "miui-updates-tracker + play catalog"
   },
   {
-   "model": "Xiaomi2602DPT53G",
+   "model": "Xiaomi2609FPC74I",
    "manufacturer": "Xiaomi",
-   "code": "2602DPT53G",
-   "name": "Xiaomi 17T",
+   "code": "2609FPC74I",
+   "name": "POCO X8 Power",
+   "brand": "poco",
+   "released": "2025-06-10",
+   "versions": [
+    "SDK 36"
+   ],
+   "source": "miui-updates-tracker + play catalog"
+  },
+  {
+   "model": "XiaomiA301XM",
+   "manufacturer": "Xiaomi",
+   "code": "A301XM",
+   "name": "Xiaomi 13T Pro",
    "brand": "xiaomi",
    "released": "2025-06-10",
    "versions": [
@@ -9312,203 +10044,11 @@
    "source": "miui-updates-tracker + play catalog"
   },
   {
-   "model": "Xiaomi2602DPT53I",
+   "model": "XiaomiA501XM",
    "manufacturer": "Xiaomi",
-   "code": "2602DPT53I",
-   "name": "Xiaomi 17T",
-   "brand": "xiaomi",
-   "released": "2025-06-10",
-   "versions": [
-    "SDK 36"
-   ],
-   "source": "miui-updates-tracker + play catalog"
-  },
-  {
-   "model": "Xiaomi2602EPTC0G",
-   "manufacturer": "Xiaomi",
-   "code": "2602EPTC0G",
-   "name": "Xiaomi 17T Pro",
-   "brand": "xiaomi",
-   "released": "2025-06-10",
-   "versions": [
-    "SDK 36"
-   ],
-   "source": "miui-updates-tracker + play catalog"
-  },
-  {
-   "model": "Xiaomi2602EPTC0R",
-   "manufacturer": "Xiaomi",
-   "code": "2602EPTC0R",
-   "name": "Xiaomi 17T Pro",
-   "brand": "xiaomi",
-   "released": "2025-06-10",
-   "versions": [
-    "SDK 36"
-   ],
-   "source": "miui-updates-tracker + play catalog"
-  },
-  {
-   "model": "Xiaomi2605EPN8EC",
-   "manufacturer": "Xiaomi",
-   "code": "2605EPN8EC",
-   "name": "Xiaomi 17 Max",
-   "brand": "xiaomi",
-   "released": "2025-06-10",
-   "versions": [
-    "SDK 36"
-   ],
-   "source": "miui-updates-tracker + play catalog"
-  },
-  {
-   "model": "Xiaomi26062RN92G",
-   "manufacturer": "Xiaomi",
-   "code": "26062RN92G",
-   "name": "Redmi 17 5G",
+   "code": "A501XM",
+   "name": "Redmi 15 5G",
    "brand": "redmi",
-   "released": "2025-06-10",
-   "versions": [
-    "SDK 36"
-   ],
-   "source": "miui-updates-tracker + play catalog"
-  },
-  {
-   "model": "Xiaomi26062RN92I",
-   "manufacturer": "Xiaomi",
-   "code": "26062RN92I",
-   "name": "Redmi 17 5G",
-   "brand": "redmi",
-   "released": "2025-06-10",
-   "versions": [
-    "SDK 36"
-   ],
-   "source": "miui-updates-tracker + play catalog"
-  },
-  {
-   "model": "Xiaomi2606FRT34I",
-   "manufacturer": "Xiaomi",
-   "code": "2606FRT34I",
-   "name": "Redmi Turbo 5",
-   "brand": "redmi",
-   "released": "2025-06-10",
-   "versions": [
-    "SDK 36"
-   ],
-   "source": "miui-updates-tracker + play catalog"
-  },
-  {
-   "model": "Xiaomi2607DRA18G",
-   "manufacturer": "Xiaomi",
-   "code": "2607DRA18G",
-   "name": "Redmi Note 17 Pro 5G",
-   "brand": "redmi",
-   "released": "2025-06-10",
-   "versions": [
-    "SDK 36"
-   ],
-   "source": "miui-updates-tracker + play catalog"
-  },
-  {
-   "model": "Xiaomi2607DRA18I",
-   "manufacturer": "Xiaomi",
-   "code": "2607DRA18I",
-   "name": "Redmi Note 17 Pro 5G",
-   "brand": "redmi",
-   "released": "2025-06-10",
-   "versions": [
-    "SDK 36"
-   ],
-   "source": "miui-updates-tracker + play catalog"
-  },
-  {
-   "model": "Xiaomi2607DRA18T",
-   "manufacturer": "Xiaomi",
-   "code": "2607DRA18T",
-   "name": "Redmi Note 17 Pro 5G",
-   "brand": "redmi",
-   "released": "2025-06-10",
-   "versions": [
-    "SDK 36"
-   ],
-   "source": "miui-updates-tracker + play catalog"
-  },
-  {
-   "model": "Xiaomi26081RA18G",
-   "manufacturer": "Xiaomi",
-   "code": "26081RA18G",
-   "name": "Redmi Note 17 5G",
-   "brand": "redmi",
-   "released": "2025-06-10",
-   "versions": [
-    "SDK 36"
-   ],
-   "source": "miui-updates-tracker + play catalog"
-  },
-  {
-   "model": "Xiaomi26081RA18L",
-   "manufacturer": "Xiaomi",
-   "code": "26081RA18L",
-   "name": "Redmi Note 17 5G",
-   "brand": "redmi",
-   "released": "2025-06-10",
-   "versions": [
-    "SDK 36"
-   ],
-   "source": "miui-updates-tracker + play catalog"
-  },
-  {
-   "model": "Xiaomi2609FRA74G",
-   "manufacturer": "Xiaomi",
-   "code": "2609FRA74G",
-   "name": "Redmi Note 17 Pro Max 5G",
-   "brand": "redmi",
-   "released": "2025-06-10",
-   "versions": [
-    "SDK 36"
-   ],
-   "source": "miui-updates-tracker + play catalog"
-  },
-  {
-   "model": "XiaomiM025EC",
-   "manufacturer": "Xiaomi",
-   "code": "M025EC",
-   "name": "Xiaomi 17T Pro",
-   "brand": "xiaomi",
-   "released": "2025-06-10",
-   "versions": [
-    "SDK 36"
-   ],
-   "source": "miui-updates-tracker + play catalog"
-  },
-  {
-   "model": "XiaomiM098FE",
-   "manufacturer": "Xiaomi",
-   "code": "M098FE",
-   "name": "Redmi K100 Pro Max",
-   "brand": "redmi",
-   "released": "2025-06-10",
-   "versions": [
-    "SDK 36"
-   ],
-   "source": "miui-updates-tracker + play catalog"
-  },
-  {
-   "model": "XiaomiM511CD",
-   "manufacturer": "Xiaomi",
-   "code": "M511CD",
-   "name": "Redmi K100 Pro",
-   "brand": "redmi",
-   "released": "2025-06-10",
-   "versions": [
-    "SDK 36"
-   ],
-   "source": "miui-updates-tracker + play catalog"
-  },
-  {
-   "model": "XiaomiM531DA",
-   "manufacturer": "Xiaomi",
-   "code": "M531DA",
-   "name": "Xiaomi 17T",
-   "brand": "xiaomi",
    "released": "2025-06-10",
    "versions": [
     "SDK 36"
@@ -9533,18 +10073,6 @@
    "code": "XIG05",
    "name": "Redmi Note 13 Pro 5G",
    "brand": "redmi",
-   "released": "2025-06-10",
-   "versions": [
-    "SDK 36"
-   ],
-   "source": "miui-updates-tracker + play catalog"
-  },
-  {
-   "model": "XiaomiXIG07",
-   "manufacturer": "Xiaomi",
-   "code": "XIG07",
-   "name": "Xiaomi 14T",
-   "brand": "xiaomi",
    "released": "2025-06-10",
    "versions": [
     "SDK 36"
@@ -10620,7 +11148,7 @@
    "model": "motorolamotorola razr 2026",
    "manufacturer": "motorola",
    "code": "motorola razr 2026",
-   "name": "motorola razr 70",
+   "name": "motorola razr 2026",
    "brand": "motorola",
    "released": "2026-03-01",
    "versions": [
@@ -11244,7 +11772,7 @@
    "model": "motorolamoto g87",
    "manufacturer": "motorola",
    "code": "moto g87",
-   "name": "moto g max",
+   "name": "moto g87",
    "brand": "motorola",
    "released": "2026-04-01",
    "versions": [
@@ -11501,6 +12029,19 @@
    "source": "endoflife.date/motorola-mobility + play catalog"
   },
   {
+   "model": "motorolamotorola razr plus 2026",
+   "manufacturer": "motorola",
+   "code": "motorola razr plus 2026",
+   "name": "motorola razr+ 2026",
+   "brand": "motorola",
+   "released": "2026-05-01",
+   "versions": [
+    "SDK 36",
+    "SDK 37"
+   ],
+   "source": "endoflife.date/motorola-mobility + play catalog"
+  },
+  {
    "model": "motorolamotorola edge - 2026",
    "manufacturer": "motorola",
    "code": "motorola edge - 2026",
@@ -11527,6 +12068,618 @@
    "source": "endoflife.date/motorola-mobility + play catalog"
   },
   {
+   "model": "Xiaomi23113RKC6C",
+   "manufacturer": "Xiaomi",
+   "code": "23113RKC6C",
+   "name": "Redmi K70",
+   "brand": "redmi",
+   "released": "2026-06-16",
+   "versions": [
+    "SDK 37"
+   ],
+   "source": "miui-updates-tracker + play catalog"
+  },
+  {
+   "model": "Xiaomi23116PN5BC",
+   "manufacturer": "Xiaomi",
+   "code": "23116PN5BC",
+   "name": "Xiaomi 14 Pro",
+   "brand": "xiaomi",
+   "released": "2026-06-16",
+   "versions": [
+    "SDK 37"
+   ],
+   "source": "miui-updates-tracker + play catalog"
+  },
+  {
+   "model": "Xiaomi23117RK66C",
+   "manufacturer": "Xiaomi",
+   "code": "23117RK66C",
+   "name": "Redmi K70 Pro",
+   "brand": "redmi",
+   "released": "2026-06-16",
+   "versions": [
+    "SDK 37"
+   ],
+   "source": "miui-updates-tracker + play catalog"
+  },
+  {
+   "model": "Xiaomi2311BPN23C",
+   "manufacturer": "Xiaomi",
+   "code": "2311BPN23C",
+   "name": "Xiaomi 14 Pro",
+   "brand": "xiaomi",
+   "released": "2026-06-16",
+   "versions": [
+    "SDK 37"
+   ],
+   "source": "miui-updates-tracker + play catalog"
+  },
+  {
+   "model": "Xiaomi2311DRK48C",
+   "manufacturer": "Xiaomi",
+   "code": "2311DRK48C",
+   "name": "Redmi K70E",
+   "brand": "redmi",
+   "released": "2026-06-16",
+   "versions": [
+    "SDK 37"
+   ],
+   "source": "miui-updates-tracker + play catalog"
+  },
+  {
+   "model": "Xiaomi23127PN0CC",
+   "manufacturer": "Xiaomi",
+   "code": "23127PN0CC",
+   "name": "Xiaomi 14",
+   "brand": "xiaomi",
+   "released": "2026-06-16",
+   "versions": [
+    "SDK 37"
+   ],
+   "source": "miui-updates-tracker + play catalog"
+  },
+  {
+   "model": "Xiaomi23127PN0CG",
+   "manufacturer": "Xiaomi",
+   "code": "23127PN0CG",
+   "name": "Xiaomi 14",
+   "brand": "xiaomi",
+   "released": "2026-06-16",
+   "versions": [
+    "SDK 37"
+   ],
+   "source": "miui-updates-tracker + play catalog"
+  },
+  {
+   "model": "Xiaomi24030PN60G",
+   "manufacturer": "Xiaomi",
+   "code": "24030PN60G",
+   "name": "Xiaomi 14 Ultra",
+   "brand": "xiaomi",
+   "released": "2026-06-16",
+   "versions": [
+    "SDK 37"
+   ],
+   "source": "miui-updates-tracker + play catalog"
+  },
+  {
+   "model": "Xiaomi24031PN0DC",
+   "manufacturer": "Xiaomi",
+   "code": "24031PN0DC",
+   "name": "Xiaomi 14 Ultra",
+   "brand": "xiaomi",
+   "released": "2026-06-16",
+   "versions": [
+    "SDK 37"
+   ],
+   "source": "miui-updates-tracker + play catalog"
+  },
+  {
+   "model": "Xiaomi2405CPX3DC",
+   "manufacturer": "Xiaomi",
+   "code": "2405CPX3DC",
+   "name": "MIX Flip",
+   "brand": "xiaomi",
+   "released": "2026-06-16",
+   "versions": [
+    "SDK 37"
+   ],
+   "source": "miui-updates-tracker + play catalog"
+  },
+  {
+   "model": "Xiaomi2405CPX3DG",
+   "manufacturer": "Xiaomi",
+   "code": "2405CPX3DG",
+   "name": "MIX Flip",
+   "brand": "xiaomi",
+   "released": "2026-06-16",
+   "versions": [
+    "SDK 37"
+   ],
+   "source": "miui-updates-tracker + play catalog"
+  },
+  {
+   "model": "Xiaomi24069RA21C",
+   "manufacturer": "Xiaomi",
+   "code": "24069RA21C",
+   "name": "Redmi Turbo 3",
+   "brand": "redmi",
+   "released": "2026-06-16",
+   "versions": [
+    "SDK 37"
+   ],
+   "source": "miui-updates-tracker + play catalog"
+  },
+  {
+   "model": "Xiaomi2406APNFAG",
+   "manufacturer": "Xiaomi",
+   "code": "2406APNFAG",
+   "name": "Xiaomi 14T",
+   "brand": "xiaomi",
+   "released": "2026-06-16",
+   "versions": [
+    "SDK 37"
+   ],
+   "source": "miui-updates-tracker + play catalog"
+  },
+  {
+   "model": "Xiaomi24072PX77C",
+   "manufacturer": "Xiaomi",
+   "code": "24072PX77C",
+   "name": "MIX Fold 4",
+   "brand": "xiaomi",
+   "released": "2026-06-16",
+   "versions": [
+    "SDK 37"
+   ],
+   "source": "miui-updates-tracker + play catalog"
+  },
+  {
+   "model": "Xiaomi2407FPN8EG",
+   "manufacturer": "Xiaomi",
+   "code": "2407FPN8EG",
+   "name": "Xiaomi 14T Pro",
+   "brand": "xiaomi",
+   "released": "2026-06-16",
+   "versions": [
+    "SDK 37"
+   ],
+   "source": "miui-updates-tracker + play catalog"
+  },
+  {
+   "model": "Xiaomi2407FPN8ER",
+   "manufacturer": "Xiaomi",
+   "code": "2407FPN8ER",
+   "name": "Xiaomi 14T Pro",
+   "brand": "xiaomi",
+   "released": "2026-06-16",
+   "versions": [
+    "SDK 37"
+   ],
+   "source": "miui-updates-tracker + play catalog"
+  },
+  {
+   "model": "Xiaomi2407FRK8EC",
+   "manufacturer": "Xiaomi",
+   "code": "2407FRK8EC",
+   "name": "Redmi K70 Ultra",
+   "brand": "redmi",
+   "released": "2026-06-16",
+   "versions": [
+    "SDK 37"
+   ],
+   "source": "miui-updates-tracker + play catalog"
+  },
+  {
+   "model": "Xiaomi24094RAD4C",
+   "manufacturer": "Xiaomi",
+   "code": "24094RAD4C",
+   "name": "Redmi Note 14 5G",
+   "brand": "redmi",
+   "released": "2026-06-16",
+   "versions": [
+    "SDK 37"
+   ],
+   "source": "miui-updates-tracker + play catalog"
+  },
+  {
+   "model": "Xiaomi24094RAD4G",
+   "manufacturer": "Xiaomi",
+   "code": "24094RAD4G",
+   "name": "Redmi Note 14 5G",
+   "brand": "redmi",
+   "released": "2026-06-16",
+   "versions": [
+    "SDK 37"
+   ],
+   "source": "miui-updates-tracker + play catalog"
+  },
+  {
+   "model": "Xiaomi24094RAD4I",
+   "manufacturer": "Xiaomi",
+   "code": "24094RAD4I",
+   "name": "Redmi Note 14 5G",
+   "brand": "redmi",
+   "released": "2026-06-16",
+   "versions": [
+    "SDK 37"
+   ],
+   "source": "miui-updates-tracker + play catalog"
+  },
+  {
+   "model": "Xiaomi2409FPCC4G",
+   "manufacturer": "Xiaomi",
+   "code": "2409FPCC4G",
+   "name": "POCO M7 Pro 5G",
+   "brand": "poco",
+   "released": "2026-06-16",
+   "versions": [
+    "SDK 37"
+   ],
+   "source": "miui-updates-tracker + play catalog"
+  },
+  {
+   "model": "Xiaomi2409FPCC4I",
+   "manufacturer": "Xiaomi",
+   "code": "2409FPCC4I",
+   "name": "POCO M7 Pro 5G",
+   "brand": "poco",
+   "released": "2026-06-16",
+   "versions": [
+    "SDK 37"
+   ],
+   "source": "miui-updates-tracker + play catalog"
+  },
+  {
+   "model": "Xiaomi2410DPN6CC",
+   "manufacturer": "Xiaomi",
+   "code": "2410DPN6CC",
+   "name": "Xiaomi 15 Pro",
+   "brand": "xiaomi",
+   "released": "2026-06-16",
+   "versions": [
+    "SDK 37"
+   ],
+   "source": "miui-updates-tracker + play catalog"
+  },
+  {
+   "model": "Xiaomi24117RK2CC",
+   "manufacturer": "Xiaomi",
+   "code": "24117RK2CC",
+   "name": "Redmi K80",
+   "brand": "redmi",
+   "released": "2026-06-16",
+   "versions": [
+    "SDK 37"
+   ],
+   "source": "miui-updates-tracker + play catalog"
+  },
+  {
+   "model": "Xiaomi24117RK2CG",
+   "manufacturer": "Xiaomi",
+   "code": "24117RK2CG",
+   "name": "POCO F7 Pro",
+   "brand": "poco",
+   "released": "2026-06-16",
+   "versions": [
+    "SDK 37"
+   ],
+   "source": "miui-updates-tracker + play catalog"
+  },
+  {
+   "model": "Xiaomi24122RKC7C",
+   "manufacturer": "Xiaomi",
+   "code": "24122RKC7C",
+   "name": "Redmi K80 Pro",
+   "brand": "redmi",
+   "released": "2026-06-16",
+   "versions": [
+    "SDK 37"
+   ],
+   "source": "miui-updates-tracker + play catalog"
+  },
+  {
+   "model": "Xiaomi24122RKC7G",
+   "manufacturer": "Xiaomi",
+   "code": "24122RKC7G",
+   "name": "POCO F7 Ultra",
+   "brand": "poco",
+   "released": "2026-06-16",
+   "versions": [
+    "SDK 37"
+   ],
+   "source": "miui-updates-tracker + play catalog"
+  },
+  {
+   "model": "Xiaomi24129PN74C",
+   "manufacturer": "Xiaomi",
+   "code": "24129PN74C",
+   "name": "Xiaomi 15",
+   "brand": "xiaomi",
+   "released": "2026-06-16",
+   "versions": [
+    "SDK 37"
+   ],
+   "source": "miui-updates-tracker + play catalog"
+  },
+  {
+   "model": "Xiaomi24129PN74G",
+   "manufacturer": "Xiaomi",
+   "code": "24129PN74G",
+   "name": "Xiaomi 15",
+   "brand": "xiaomi",
+   "released": "2026-06-16",
+   "versions": [
+    "SDK 37"
+   ],
+   "source": "miui-updates-tracker + play catalog"
+  },
+  {
+   "model": "Xiaomi24129PN74I",
+   "manufacturer": "Xiaomi",
+   "code": "24129PN74I",
+   "name": "Xiaomi 15",
+   "brand": "xiaomi",
+   "released": "2026-06-16",
+   "versions": [
+    "SDK 37"
+   ],
+   "source": "miui-updates-tracker + play catalog"
+  },
+  {
+   "model": "Xiaomi24129RT7CC",
+   "manufacturer": "Xiaomi",
+   "code": "24129RT7CC",
+   "name": "Redmi Turbo 4",
+   "brand": "redmi",
+   "released": "2026-06-16",
+   "versions": [
+    "SDK 37"
+   ],
+   "source": "miui-updates-tracker + play catalog"
+  },
+  {
+   "model": "Xiaomi2412DPC0AG",
+   "manufacturer": "Xiaomi",
+   "code": "2412DPC0AG",
+   "name": "POCO X7 Pro",
+   "brand": "poco",
+   "released": "2026-06-16",
+   "versions": [
+    "SDK 37"
+   ],
+   "source": "miui-updates-tracker + play catalog"
+  },
+  {
+   "model": "Xiaomi2412DPC0AI",
+   "manufacturer": "Xiaomi",
+   "code": "2412DPC0AI",
+   "name": "POCO X7 Pro",
+   "brand": "poco",
+   "released": "2026-06-16",
+   "versions": [
+    "SDK 37"
+   ],
+   "source": "miui-updates-tracker + play catalog"
+  },
+  {
+   "model": "Xiaomi25010PN30C",
+   "manufacturer": "Xiaomi",
+   "code": "25010PN30C",
+   "name": "Xiaomi 15 Ultra",
+   "brand": "xiaomi",
+   "released": "2026-06-16",
+   "versions": [
+    "SDK 37"
+   ],
+   "source": "miui-updates-tracker + play catalog"
+  },
+  {
+   "model": "Xiaomi25010PN30G",
+   "manufacturer": "Xiaomi",
+   "code": "25010PN30G",
+   "name": "Xiaomi 15 Ultra",
+   "brand": "xiaomi",
+   "released": "2026-06-16",
+   "versions": [
+    "SDK 37"
+   ],
+   "source": "miui-updates-tracker + play catalog"
+  },
+  {
+   "model": "Xiaomi25010PN30I",
+   "manufacturer": "Xiaomi",
+   "code": "25010PN30I",
+   "name": "Xiaomi 15 Ultra",
+   "brand": "xiaomi",
+   "released": "2026-06-16",
+   "versions": [
+    "SDK 37"
+   ],
+   "source": "miui-updates-tracker + play catalog"
+  },
+  {
+   "model": "Xiaomi25019PNF3C",
+   "manufacturer": "Xiaomi",
+   "code": "25019PNF3C",
+   "name": "Xiaomi 15 Ultra",
+   "brand": "xiaomi",
+   "released": "2026-06-16",
+   "versions": [
+    "SDK 37"
+   ],
+   "source": "miui-updates-tracker + play catalog"
+  },
+  {
+   "model": "Xiaomi25028PC03G",
+   "manufacturer": "Xiaomi",
+   "code": "25028PC03G",
+   "name": "POCO C71",
+   "brand": "poco",
+   "released": "2026-06-16",
+   "versions": [
+    "SDK 37"
+   ],
+   "source": "miui-updates-tracker + play catalog"
+  },
+  {
+   "model": "Xiaomi25028PC03I",
+   "manufacturer": "Xiaomi",
+   "code": "25028PC03I",
+   "name": "POCO C71",
+   "brand": "poco",
+   "released": "2026-06-16",
+   "versions": [
+    "SDK 37"
+   ],
+   "source": "miui-updates-tracker + play catalog"
+  },
+  {
+   "model": "Xiaomi25028RN03A",
+   "manufacturer": "Xiaomi",
+   "code": "25028RN03A",
+   "name": "Redmi A5",
+   "brand": "redmi",
+   "released": "2026-06-16",
+   "versions": [
+    "SDK 37"
+   ],
+   "source": "miui-updates-tracker + play catalog"
+  },
+  {
+   "model": "Xiaomi25028RN03I",
+   "manufacturer": "Xiaomi",
+   "code": "25028RN03I",
+   "name": "Redmi A5",
+   "brand": "redmi",
+   "released": "2026-06-16",
+   "versions": [
+    "SDK 37"
+   ],
+   "source": "miui-updates-tracker + play catalog"
+  },
+  {
+   "model": "Xiaomi25028RN03L",
+   "manufacturer": "Xiaomi",
+   "code": "25028RN03L",
+   "name": "Redmi A5",
+   "brand": "redmi",
+   "released": "2026-06-16",
+   "versions": [
+    "SDK 37"
+   ],
+   "source": "miui-updates-tracker + play catalog"
+  },
+  {
+   "model": "Xiaomi25028RN03Y",
+   "manufacturer": "Xiaomi",
+   "code": "25028RN03Y",
+   "name": "Redmi A5",
+   "brand": "redmi",
+   "released": "2026-06-16",
+   "versions": [
+    "SDK 37"
+   ],
+   "source": "miui-updates-tracker + play catalog"
+  },
+  {
+   "model": "Xiaomi2502FRA65G",
+   "manufacturer": "Xiaomi",
+   "code": "2502FRA65G",
+   "name": "Redmi Note 14S",
+   "brand": "redmi",
+   "released": "2026-06-16",
+   "versions": [
+    "SDK 37"
+   ],
+   "source": "miui-updates-tracker + play catalog"
+  },
+  {
+   "model": "Xiaomi25042PN24C",
+   "manufacturer": "Xiaomi",
+   "code": "25042PN24C",
+   "name": "Xiaomi 15S Pro",
+   "brand": "xiaomi",
+   "released": "2026-06-16",
+   "versions": [
+    "SDK 37"
+   ],
+   "source": "miui-updates-tracker + play catalog"
+  },
+  {
+   "model": "Xiaomi25053PC47G",
+   "manufacturer": "Xiaomi",
+   "code": "25053PC47G",
+   "name": "POCO F7",
+   "brand": "poco",
+   "released": "2026-06-16",
+   "versions": [
+    "SDK 37"
+   ],
+   "source": "miui-updates-tracker + play catalog"
+  },
+  {
+   "model": "Xiaomi25053PC47I",
+   "manufacturer": "Xiaomi",
+   "code": "25053PC47I",
+   "name": "POCO F7",
+   "brand": "poco",
+   "released": "2026-06-16",
+   "versions": [
+    "SDK 37"
+   ],
+   "source": "miui-updates-tracker + play catalog"
+  },
+  {
+   "model": "Xiaomi25053RT47C",
+   "manufacturer": "Xiaomi",
+   "code": "25053RT47C",
+   "name": "Redmi Turbo 4 Pro",
+   "brand": "redmi",
+   "released": "2026-06-16",
+   "versions": [
+    "SDK 37"
+   ],
+   "source": "miui-updates-tracker + play catalog"
+  },
+  {
+   "model": "Xiaomi25060RK16C",
+   "manufacturer": "Xiaomi",
+   "code": "25060RK16C",
+   "name": "Redmi K80 Ultra",
+   "brand": "redmi",
+   "released": "2026-06-16",
+   "versions": [
+    "SDK 37"
+   ],
+   "source": "miui-updates-tracker + play catalog"
+  },
+  {
+   "model": "Xiaomi25067PYE3C",
+   "manufacturer": "Xiaomi",
+   "code": "25067PYE3C",
+   "name": "Xiaomi Civi 5 Pro",
+   "brand": "xiaomi",
+   "released": "2026-06-16",
+   "versions": [
+    "SDK 37"
+   ],
+   "source": "miui-updates-tracker + play catalog"
+  },
+  {
+   "model": "Xiaomi25069PTEBG",
+   "manufacturer": "Xiaomi",
+   "code": "25069PTEBG",
+   "name": "Xiaomi 15T",
+   "brand": "xiaomi",
+   "released": "2026-06-16",
+   "versions": [
+    "SDK 37"
+   ],
+   "source": "miui-updates-tracker + play catalog"
+  },
+  {
    "model": "Xiaomi2506BPN68G",
    "manufacturer": "Xiaomi",
    "code": "2506BPN68G",
@@ -11544,6 +12697,294 @@
    "code": "2506BPN68R",
    "name": "Xiaomi 15T Pro",
    "brand": "xiaomi",
+   "released": "2026-06-16",
+   "versions": [
+    "SDK 37"
+   ],
+   "source": "miui-updates-tracker + play catalog"
+  },
+  {
+   "model": "Xiaomi25078PC3EE",
+   "manufacturer": "Xiaomi",
+   "code": "25078PC3EE",
+   "name": "POCO C85",
+   "brand": "poco",
+   "released": "2026-06-16",
+   "versions": [
+    "SDK 37"
+   ],
+   "source": "miui-updates-tracker + play catalog"
+  },
+  {
+   "model": "Xiaomi25078PC3EG",
+   "manufacturer": "Xiaomi",
+   "code": "25078PC3EG",
+   "name": "POCO C85",
+   "brand": "poco",
+   "released": "2026-06-16",
+   "versions": [
+    "SDK 37"
+   ],
+   "source": "miui-updates-tracker + play catalog"
+  },
+  {
+   "model": "Xiaomi25078RA3EA",
+   "manufacturer": "Xiaomi",
+   "code": "25078RA3EA",
+   "name": "Redmi 15C",
+   "brand": "redmi",
+   "released": "2026-06-16",
+   "versions": [
+    "SDK 37"
+   ],
+   "source": "miui-updates-tracker + play catalog"
+  },
+  {
+   "model": "Xiaomi25078RA3EE",
+   "manufacturer": "Xiaomi",
+   "code": "25078RA3EE",
+   "name": "Redmi 15C",
+   "brand": "redmi",
+   "released": "2026-06-16",
+   "versions": [
+    "SDK 37"
+   ],
+   "source": "miui-updates-tracker + play catalog"
+  },
+  {
+   "model": "Xiaomi25078RA3EL",
+   "manufacturer": "Xiaomi",
+   "code": "25078RA3EL",
+   "name": "Redmi 15C",
+   "brand": "redmi",
+   "released": "2026-06-16",
+   "versions": [
+    "SDK 37"
+   ],
+   "source": "miui-updates-tracker + play catalog"
+  },
+  {
+   "model": "Xiaomi25078RA3EY",
+   "manufacturer": "Xiaomi",
+   "code": "25078RA3EY",
+   "name": "Redmi 15C",
+   "brand": "redmi",
+   "released": "2026-06-16",
+   "versions": [
+    "SDK 37"
+   ],
+   "source": "miui-updates-tracker + play catalog"
+  },
+  {
+   "model": "Xiaomi25080RABDG",
+   "manufacturer": "Xiaomi",
+   "code": "25080RABDG",
+   "name": "Redmi Note 15 Pro 5G",
+   "brand": "redmi",
+   "released": "2026-06-16",
+   "versions": [
+    "SDK 37"
+   ],
+   "source": "miui-updates-tracker + play catalog"
+  },
+  {
+   "model": "Xiaomi25080RABDI",
+   "manufacturer": "Xiaomi",
+   "code": "25080RABDI",
+   "name": "Redmi Note 15 Pro 5G",
+   "brand": "redmi",
+   "released": "2026-06-16",
+   "versions": [
+    "SDK 37"
+   ],
+   "source": "miui-updates-tracker + play catalog"
+  },
+  {
+   "model": "Xiaomi25080RABDR",
+   "manufacturer": "Xiaomi",
+   "code": "25080RABDR",
+   "name": "Redmi Note 15 Pro 5G",
+   "brand": "redmi",
+   "released": "2026-06-16",
+   "versions": [
+    "SDK 37"
+   ],
+   "source": "miui-updates-tracker + play catalog"
+  },
+  {
+   "model": "Xiaomi2508CRN2BE",
+   "manufacturer": "Xiaomi",
+   "code": "2508CRN2BE",
+   "name": "Redmi 15C 5G",
+   "brand": "redmi",
+   "released": "2026-06-16",
+   "versions": [
+    "SDK 37"
+   ],
+   "source": "miui-updates-tracker + play catalog"
+  },
+  {
+   "model": "Xiaomi2508CRN2BI",
+   "manufacturer": "Xiaomi",
+   "code": "2508CRN2BI",
+   "name": "Redmi 15C 5G",
+   "brand": "redmi",
+   "released": "2026-06-16",
+   "versions": [
+    "SDK 37"
+   ],
+   "source": "miui-updates-tracker + play catalog"
+  },
+  {
+   "model": "Xiaomi25098PN5AC",
+   "manufacturer": "Xiaomi",
+   "code": "25098PN5AC",
+   "name": "Xiaomi 17 Pro",
+   "brand": "xiaomi",
+   "released": "2026-06-16",
+   "versions": [
+    "SDK 37"
+   ],
+   "source": "miui-updates-tracker + play catalog"
+  },
+  {
+   "model": "Xiaomi25098RA98G",
+   "manufacturer": "Xiaomi",
+   "code": "25098RA98G",
+   "name": "Redmi Note 15 5G",
+   "brand": "redmi",
+   "released": "2026-06-16",
+   "versions": [
+    "SDK 37"
+   ],
+   "source": "miui-updates-tracker + play catalog"
+  },
+  {
+   "model": "Xiaomi25098RA98I",
+   "manufacturer": "Xiaomi",
+   "code": "25098RA98I",
+   "name": "Redmi Note 15 5G",
+   "brand": "redmi",
+   "released": "2026-06-16",
+   "versions": [
+    "SDK 37"
+   ],
+   "source": "miui-updates-tracker + play catalog"
+  },
+  {
+   "model": "Xiaomi25098RA98T",
+   "manufacturer": "Xiaomi",
+   "code": "25098RA98T",
+   "name": "Redmi Note 15 5G",
+   "brand": "redmi",
+   "released": "2026-06-16",
+   "versions": [
+    "SDK 37"
+   ],
+   "source": "miui-updates-tracker + play catalog"
+  },
+  {
+   "model": "Xiaomi2509FPN0BC",
+   "manufacturer": "Xiaomi",
+   "code": "2509FPN0BC",
+   "name": "Xiaomi 17 Pro Max",
+   "brand": "xiaomi",
+   "released": "2026-06-16",
+   "versions": [
+    "SDK 37"
+   ],
+   "source": "miui-updates-tracker + play catalog"
+  },
+  {
+   "model": "Xiaomi25102PCBEG",
+   "manufacturer": "Xiaomi",
+   "code": "25102PCBEG",
+   "name": "POCO F8 Ultra",
+   "brand": "poco",
+   "released": "2026-06-16",
+   "versions": [
+    "SDK 37"
+   ],
+   "source": "miui-updates-tracker + play catalog"
+  },
+  {
+   "model": "Xiaomi25102RK69C",
+   "manufacturer": "Xiaomi",
+   "code": "25102RK69C",
+   "name": "Redmi K90 Pro Max",
+   "brand": "redmi",
+   "released": "2026-06-16",
+   "versions": [
+    "SDK 37"
+   ],
+   "source": "miui-updates-tracker + play catalog"
+  },
+  {
+   "model": "Xiaomi25102RKBEC",
+   "manufacturer": "Xiaomi",
+   "code": "25102RKBEC",
+   "name": "Redmi K90 Pro Max",
+   "brand": "redmi",
+   "released": "2026-06-16",
+   "versions": [
+    "SDK 37"
+   ],
+   "source": "miui-updates-tracker + play catalog"
+  },
+  {
+   "model": "Xiaomi25104RADAC",
+   "manufacturer": "Xiaomi",
+   "code": "25104RADAC",
+   "name": "Redmi Note 15 Pro+ 5G",
+   "brand": "redmi",
+   "released": "2026-06-16",
+   "versions": [
+    "SDK 37"
+   ],
+   "source": "miui-updates-tracker + play catalog"
+  },
+  {
+   "model": "Xiaomi2510DPC44G",
+   "manufacturer": "Xiaomi",
+   "code": "2510DPC44G",
+   "name": "POCO F8 Pro",
+   "brand": "poco",
+   "released": "2026-06-16",
+   "versions": [
+    "SDK 37"
+   ],
+   "source": "miui-updates-tracker + play catalog"
+  },
+  {
+   "model": "Xiaomi2510DRK44C",
+   "manufacturer": "Xiaomi",
+   "code": "2510DRK44C",
+   "name": "Redmi K90",
+   "brand": "redmi",
+   "released": "2026-06-16",
+   "versions": [
+    "SDK 37"
+   ],
+   "source": "miui-updates-tracker + play catalog"
+  },
+  {
+   "model": "Xiaomi2510EPC8BG",
+   "manufacturer": "Xiaomi",
+   "code": "2510EPC8BG",
+   "name": "POCO M8 Pro 5G",
+   "brand": "poco",
+   "released": "2026-06-16",
+   "versions": [
+    "SDK 37"
+   ],
+   "source": "miui-updates-tracker + play catalog"
+  },
+  {
+   "model": "Xiaomi2510ERA8BC",
+   "manufacturer": "Xiaomi",
+   "code": "2510ERA8BC",
+   "name": "Redmi Note 15 Pro+ 5G",
+   "brand": "redmi",
    "released": "2026-06-16",
    "versions": [
     "SDK 37"
@@ -11580,6 +13021,54 @@
    "code": "25113PN0EI",
    "name": "Xiaomi 17",
    "brand": "xiaomi",
+   "released": "2026-06-16",
+   "versions": [
+    "SDK 37"
+   ],
+   "source": "miui-updates-tracker + play catalog"
+  },
+  {
+   "model": "Xiaomi25118PC98G",
+   "manufacturer": "Xiaomi",
+   "code": "25118PC98G",
+   "name": "POCO M8 5G",
+   "brand": "poco",
+   "released": "2026-06-16",
+   "versions": [
+    "SDK 37"
+   ],
+   "source": "miui-updates-tracker + play catalog"
+  },
+  {
+   "model": "Xiaomi25118PC98I",
+   "manufacturer": "Xiaomi",
+   "code": "25118PC98I",
+   "name": "POCO M8 5G",
+   "brand": "poco",
+   "released": "2026-06-16",
+   "versions": [
+    "SDK 37"
+   ],
+   "source": "miui-updates-tracker + play catalog"
+  },
+  {
+   "model": "Xiaomi2511FPC34G",
+   "manufacturer": "Xiaomi",
+   "code": "2511FPC34G",
+   "name": "POCO X8 Pro",
+   "brand": "poco",
+   "released": "2026-06-16",
+   "versions": [
+    "SDK 37"
+   ],
+   "source": "miui-updates-tracker + play catalog"
+  },
+  {
+   "model": "Xiaomi2511FPC34I",
+   "manufacturer": "Xiaomi",
+   "code": "2511FPC34I",
+   "name": "Redmi Turbo 5",
+   "brand": "redmi",
    "released": "2026-06-16",
    "versions": [
     "SDK 37"
@@ -11635,11 +13124,371 @@
    "source": "miui-updates-tracker + play catalog"
   },
   {
+   "model": "Xiaomi26021RN18I",
+   "manufacturer": "Xiaomi",
+   "code": "26021RN18I",
+   "name": "Redmi Note 17 5G",
+   "brand": "redmi",
+   "released": "2026-06-16",
+   "versions": [
+    "SDK 37"
+   ],
+   "source": "miui-updates-tracker + play catalog"
+  },
+  {
+   "model": "Xiaomi2602BPC18G",
+   "manufacturer": "Xiaomi",
+   "code": "2602BPC18G",
+   "name": "POCO X8 Pro Max",
+   "brand": "poco",
+   "released": "2026-06-16",
+   "versions": [
+    "SDK 37"
+   ],
+   "source": "miui-updates-tracker + play catalog"
+  },
+  {
+   "model": "Xiaomi2602BPC18I",
+   "manufacturer": "Xiaomi",
+   "code": "2602BPC18I",
+   "name": "POCO X8 Pro Max",
+   "brand": "poco",
+   "released": "2026-06-16",
+   "versions": [
+    "SDK 37"
+   ],
+   "source": "miui-updates-tracker + play catalog"
+  },
+  {
+   "model": "Xiaomi2602BRT18C",
+   "manufacturer": "Xiaomi",
+   "code": "2602BRT18C",
+   "name": "Redmi Turbo 5 Max",
+   "brand": "redmi",
+   "released": "2026-06-16",
+   "versions": [
+    "SDK 37"
+   ],
+   "source": "miui-updates-tracker + play catalog"
+  },
+  {
+   "model": "Xiaomi2602DPT53G",
+   "manufacturer": "Xiaomi",
+   "code": "2602DPT53G",
+   "name": "Xiaomi 17T",
+   "brand": "xiaomi",
+   "released": "2026-06-16",
+   "versions": [
+    "SDK 37"
+   ],
+   "source": "miui-updates-tracker + play catalog"
+  },
+  {
+   "model": "Xiaomi2602DPT53I",
+   "manufacturer": "Xiaomi",
+   "code": "2602DPT53I",
+   "name": "Xiaomi 17T",
+   "brand": "xiaomi",
+   "released": "2026-06-16",
+   "versions": [
+    "SDK 37"
+   ],
+   "source": "miui-updates-tracker + play catalog"
+  },
+  {
+   "model": "Xiaomi2602EPTC0G",
+   "manufacturer": "Xiaomi",
+   "code": "2602EPTC0G",
+   "name": "Xiaomi 17T Pro",
+   "brand": "xiaomi",
+   "released": "2026-06-16",
+   "versions": [
+    "SDK 37"
+   ],
+   "source": "miui-updates-tracker + play catalog"
+  },
+  {
+   "model": "Xiaomi2602EPTC0R",
+   "manufacturer": "Xiaomi",
+   "code": "2602EPTC0R",
+   "name": "Xiaomi 17T Pro",
+   "brand": "xiaomi",
+   "released": "2026-06-16",
+   "versions": [
+    "SDK 37"
+   ],
+   "source": "miui-updates-tracker + play catalog"
+  },
+  {
+   "model": "Xiaomi2605EPN8EC",
+   "manufacturer": "Xiaomi",
+   "code": "2605EPN8EC",
+   "name": "Xiaomi 17 Max",
+   "brand": "xiaomi",
+   "released": "2026-06-16",
+   "versions": [
+    "SDK 37"
+   ],
+   "source": "miui-updates-tracker + play catalog"
+  },
+  {
+   "model": "Xiaomi26062RN92G",
+   "manufacturer": "Xiaomi",
+   "code": "26062RN92G",
+   "name": "Redmi 17 5G",
+   "brand": "redmi",
+   "released": "2026-06-16",
+   "versions": [
+    "SDK 37"
+   ],
+   "source": "miui-updates-tracker + play catalog"
+  },
+  {
+   "model": "Xiaomi26062RN92I",
+   "manufacturer": "Xiaomi",
+   "code": "26062RN92I",
+   "name": "Redmi 17 5G",
+   "brand": "redmi",
+   "released": "2026-06-16",
+   "versions": [
+    "SDK 37"
+   ],
+   "source": "miui-updates-tracker + play catalog"
+  },
+  {
+   "model": "Xiaomi2606FPC72L",
+   "manufacturer": "Xiaomi",
+   "code": "2606FPC72L",
+   "name": "POCO C95 Pro",
+   "brand": "poco",
+   "released": "2026-06-16",
+   "versions": [
+    "SDK 37"
+   ],
+   "source": "miui-updates-tracker + play catalog"
+  },
+  {
+   "model": "Xiaomi2606FPC72Y",
+   "manufacturer": "Xiaomi",
+   "code": "2606FPC72Y",
+   "name": "POCO C95 Pro",
+   "brand": "poco",
+   "released": "2026-06-16",
+   "versions": [
+    "SDK 37"
+   ],
+   "source": "miui-updates-tracker + play catalog"
+  },
+  {
+   "model": "Xiaomi2606FRN72L",
+   "manufacturer": "Xiaomi",
+   "code": "2606FRN72L",
+   "name": "Redmi 17",
+   "brand": "redmi",
+   "released": "2026-06-16",
+   "versions": [
+    "SDK 37"
+   ],
+   "source": "miui-updates-tracker + play catalog"
+  },
+  {
+   "model": "Xiaomi2606FRN72Y",
+   "manufacturer": "Xiaomi",
+   "code": "2606FRN72Y",
+   "name": "Redmi 17",
+   "brand": "redmi",
+   "released": "2026-06-16",
+   "versions": [
+    "SDK 37"
+   ],
+   "source": "miui-updates-tracker + play catalog"
+  },
+  {
+   "model": "Xiaomi2606FRT34I",
+   "manufacturer": "Xiaomi",
+   "code": "2606FRT34I",
+   "name": "Redmi Turbo 5",
+   "brand": "redmi",
+   "released": "2026-06-16",
+   "versions": [
+    "SDK 37"
+   ],
+   "source": "miui-updates-tracker + play catalog"
+  },
+  {
+   "model": "Xiaomi26077PC53G",
+   "manufacturer": "Xiaomi",
+   "code": "26077PC53G",
+   "name": "POCO F9 Ultra",
+   "brand": "poco",
+   "released": "2026-06-16",
+   "versions": [
+    "SDK 37"
+   ],
+   "source": "miui-updates-tracker + play catalog"
+  },
+  {
+   "model": "Xiaomi2607APCA5G",
+   "manufacturer": "Xiaomi",
+   "code": "2607APCA5G",
+   "name": "POCO F9 Pro",
+   "brand": "poco",
+   "released": "2026-06-16",
+   "versions": [
+    "SDK 37"
+   ],
+   "source": "miui-updates-tracker + play catalog"
+  },
+  {
+   "model": "Xiaomi2607DPC18G",
+   "manufacturer": "Xiaomi",
+   "code": "2607DPC18G",
+   "name": "POCO X8",
+   "brand": "poco",
+   "released": "2026-06-16",
+   "versions": [
+    "SDK 37"
+   ],
+   "source": "miui-updates-tracker + play catalog"
+  },
+  {
+   "model": "Xiaomi2607DPC18I",
+   "manufacturer": "Xiaomi",
+   "code": "2607DPC18I",
+   "name": "POCO X8",
+   "brand": "poco",
+   "released": "2026-06-16",
+   "versions": [
+    "SDK 37"
+   ],
+   "source": "miui-updates-tracker + play catalog"
+  },
+  {
+   "model": "Xiaomi2607DRA18G",
+   "manufacturer": "Xiaomi",
+   "code": "2607DRA18G",
+   "name": "Redmi Note 17 Pro 5G",
+   "brand": "redmi",
+   "released": "2026-06-16",
+   "versions": [
+    "SDK 37"
+   ],
+   "source": "miui-updates-tracker + play catalog"
+  },
+  {
+   "model": "Xiaomi2607DRA18I",
+   "manufacturer": "Xiaomi",
+   "code": "2607DRA18I",
+   "name": "Redmi Note 17 Pro 5G",
+   "brand": "redmi",
+   "released": "2026-06-16",
+   "versions": [
+    "SDK 37"
+   ],
+   "source": "miui-updates-tracker + play catalog"
+  },
+  {
+   "model": "Xiaomi2607DRA18T",
+   "manufacturer": "Xiaomi",
+   "code": "2607DRA18T",
+   "name": "Redmi Note 17 Pro 5G",
+   "brand": "redmi",
+   "released": "2026-06-16",
+   "versions": [
+    "SDK 37"
+   ],
+   "source": "miui-updates-tracker + play catalog"
+  },
+  {
+   "model": "Xiaomi26081RA18G",
+   "manufacturer": "Xiaomi",
+   "code": "26081RA18G",
+   "name": "Redmi Note 17 5G",
+   "brand": "redmi",
+   "released": "2026-06-16",
+   "versions": [
+    "SDK 37"
+   ],
+   "source": "miui-updates-tracker + play catalog"
+  },
+  {
+   "model": "Xiaomi26081RA18L",
+   "manufacturer": "Xiaomi",
+   "code": "26081RA18L",
+   "name": "Redmi Note 17 5G",
+   "brand": "redmi",
+   "released": "2026-06-16",
+   "versions": [
+    "SDK 37"
+   ],
+   "source": "miui-updates-tracker + play catalog"
+  },
+  {
    "model": "Xiaomi2608BPX34C",
    "manufacturer": "Xiaomi",
    "code": "2608BPX34C",
    "name": "Xiaomi 18 Fold",
    "brand": "xiaomi",
+   "released": "2026-06-16",
+   "versions": [
+    "SDK 37"
+   ],
+   "source": "miui-updates-tracker + play catalog"
+  },
+  {
+   "model": "Xiaomi2609FRA74G",
+   "manufacturer": "Xiaomi",
+   "code": "2609FRA74G",
+   "name": "Redmi Note 17 Pro Max 5G",
+   "brand": "redmi",
+   "released": "2026-06-16",
+   "versions": [
+    "SDK 37"
+   ],
+   "source": "miui-updates-tracker + play catalog"
+  },
+  {
+   "model": "Xiaomi2609FRA74I",
+   "manufacturer": "Xiaomi",
+   "code": "2609FRA74I",
+   "name": "Redmi Note 17 Pro Max 5G",
+   "brand": "redmi",
+   "released": "2026-06-16",
+   "versions": [
+    "SDK 37"
+   ],
+   "source": "miui-updates-tracker + play catalog"
+  },
+  {
+   "model": "XiaomiA402XM",
+   "manufacturer": "Xiaomi",
+   "code": "A402XM",
+   "name": "Xiaomi 14T Pro",
+   "brand": "xiaomi",
+   "released": "2026-06-16",
+   "versions": [
+    "SDK 37"
+   ],
+   "source": "miui-updates-tracker + play catalog"
+  },
+  {
+   "model": "XiaomiM025EC",
+   "manufacturer": "Xiaomi",
+   "code": "M025EC",
+   "name": "Xiaomi 17T Pro",
+   "brand": "xiaomi",
+   "released": "2026-06-16",
+   "versions": [
+    "SDK 37"
+   ],
+   "source": "miui-updates-tracker + play catalog"
+  },
+  {
+   "model": "XiaomiM098FE",
+   "manufacturer": "Xiaomi",
+   "code": "M098FE",
+   "name": "Redmi K100 Pro Max",
+   "brand": "redmi",
    "released": "2026-06-16",
    "versions": [
     "SDK 37"
@@ -11659,6 +13508,30 @@
    "source": "miui-updates-tracker + play catalog"
   },
   {
+   "model": "XiaomiM511CD",
+   "manufacturer": "Xiaomi",
+   "code": "M511CD",
+   "name": "Redmi K100 Pro",
+   "brand": "redmi",
+   "released": "2026-06-16",
+   "versions": [
+    "SDK 37"
+   ],
+   "source": "miui-updates-tracker + play catalog"
+  },
+  {
+   "model": "XiaomiM531DA",
+   "manufacturer": "Xiaomi",
+   "code": "M531DA",
+   "name": "Xiaomi 17T",
+   "brand": "xiaomi",
+   "released": "2026-06-16",
+   "versions": [
+    "SDK 37"
+   ],
+   "source": "miui-updates-tracker + play catalog"
+  },
+  {
    "model": "XiaomiM610BB",
    "manufacturer": "Xiaomi",
    "code": "M610BB",
@@ -11669,6 +13542,30 @@
     "SDK 37"
    ],
    "source": "miui-updates-tracker + play catalog"
+  },
+  {
+   "model": "XiaomiXIG07",
+   "manufacturer": "Xiaomi",
+   "code": "XIG07",
+   "name": "Xiaomi 14T",
+   "brand": "xiaomi",
+   "released": "2026-06-16",
+   "versions": [
+    "SDK 37"
+   ],
+   "source": "miui-updates-tracker + play catalog"
+  },
+  {
+   "model": "samsungSM-M476B",
+   "manufacturer": "samsung",
+   "code": "SM-M476B",
+   "name": "Galaxy M47 5G",
+   "brand": "samsung",
+   "released": "2026-07-04",
+   "versions": [
+    "SDK 37"
+   ],
+   "source": "endoflife.date/samsung-mobile + play catalog"
   },
   {
    "model": "samsungSM-A2760",
@@ -11725,6 +13622,18 @@
    "name": "Galaxy A27 5G",
    "brand": "samsung",
    "released": "2026-07-14",
+   "versions": [
+    "SDK 37"
+   ],
+   "source": "endoflife.date/samsung-mobile + play catalog"
+  },
+  {
+   "model": "samsungSM-E476B",
+   "manufacturer": "samsung",
+   "code": "SM-E476B",
+   "name": "Galaxy F70 Pro 5G",
+   "brand": "samsung",
+   "released": "2026-08-03",
    "versions": [
     "SDK 37"
    ],
@@ -12233,6 +14142,150 @@
     "SDK 37"
    ],
    "source": "endoflife.date/samsung-mobile + play catalog"
+  },
+  {
+   "model": "samsungSM-A185F",
+   "manufacturer": "samsung",
+   "code": "SM-A185F",
+   "name": "Galaxy A18",
+   "brand": "samsung",
+   "released": "2026-09-15",
+   "versions": [
+    "SDK 37"
+   ],
+   "source": "endoflife.date/samsung-mobile + play catalog"
+  },
+  {
+   "model": "samsungSM-A185G",
+   "manufacturer": "samsung",
+   "code": "SM-A185G",
+   "name": "Galaxy A18",
+   "brand": "samsung",
+   "released": "2026-09-15",
+   "versions": [
+    "SDK 37"
+   ],
+   "source": "endoflife.date/samsung-mobile + play catalog"
+  },
+  {
+   "model": "samsungSM-A185N",
+   "manufacturer": "samsung",
+   "code": "SM-A185N",
+   "name": "Galaxy A18",
+   "brand": "samsung",
+   "released": "2026-09-15",
+   "versions": [
+    "SDK 37"
+   ],
+   "source": "endoflife.date/samsung-mobile + play catalog"
+  },
+  {
+   "model": "samsungSM-A077F",
+   "manufacturer": "samsung",
+   "code": "SM-A077F",
+   "name": "Galaxy A07s",
+   "brand": "samsung",
+   "released": "2026-09-21",
+   "versions": [
+    "SDK 37"
+   ],
+   "source": "endoflife.date/samsung-mobile + play catalog"
+  },
+  {
+   "model": "samsungSM-A077M",
+   "manufacturer": "samsung",
+   "code": "SM-A077M",
+   "name": "Galaxy A07s",
+   "brand": "samsung",
+   "released": "2026-09-21",
+   "versions": [
+    "SDK 37"
+   ],
+   "source": "endoflife.date/samsung-mobile + play catalog"
+  },
+  {
+   "model": "samsungSM-A085F",
+   "manufacturer": "samsung",
+   "code": "SM-A085F",
+   "name": "Galaxy A08",
+   "brand": "samsung",
+   "released": "2026-09-21",
+   "versions": [
+    "SDK 37"
+   ],
+   "source": "endoflife.date/samsung-mobile + play catalog"
+  },
+  {
+   "model": "samsungSM-A085M",
+   "manufacturer": "samsung",
+   "code": "SM-A085M",
+   "name": "Galaxy A08",
+   "brand": "samsung",
+   "released": "2026-09-21",
+   "versions": [
+    "SDK 37"
+   ],
+   "source": "endoflife.date/samsung-mobile + play catalog"
+  },
+  {
+   "model": "samsungSM-E085F",
+   "manufacturer": "samsung",
+   "code": "SM-E085F",
+   "name": "Galaxy F08",
+   "brand": "samsung",
+   "released": "2026-10-08",
+   "versions": [
+    "SDK 37"
+   ],
+   "source": "endoflife.date/samsung-mobile + play catalog"
+  },
+  {
+   "model": "samsungSM-M085F",
+   "manufacturer": "samsung",
+   "code": "SM-M085F",
+   "name": "Galaxy M08",
+   "brand": "samsung",
+   "released": "2026-10-08",
+   "versions": [
+    "SDK 37"
+   ],
+   "source": "endoflife.date/samsung-mobile + play catalog"
+  },
+  {
+   "model": "samsungSM-E176E",
+   "manufacturer": "samsung",
+   "code": "SM-E176E",
+   "name": "Galaxy F70 5G",
+   "brand": "samsung",
+   "released": "2026-10-18",
+   "versions": [
+    "SDK 37"
+   ],
+   "source": "endoflife.date/samsung-mobile + play catalog"
+  },
+  {
+   "model": "samsungSM-W9027",
+   "manufacturer": "samsung",
+   "code": "SM-W9027",
+   "name": "W27",
+   "brand": "samsung",
+   "released": "2026-10-29",
+   "versions": [
+    "SDK 37"
+   ],
+   "source": "endoflife.date/samsung-mobile + play catalog"
+  },
+  {
+   "model": "motorolamotorola signature 27",
+   "manufacturer": "motorola",
+   "code": "motorola signature 27",
+   "name": "motorola signature 27",
+   "brand": "motorola",
+   "released": "2026-11-01",
+   "versions": [
+    "SDK 37"
+   ],
+   "source": "endoflife.date/motorola-mobility + play catalog"
   }
  ]
 }

@@ -45,11 +45,11 @@ anchors = [
 ported_to = """
 src/android.py :: AndroidBuilder.MODEL_FORMAT, VERSION_FORMAT and the model
 strings themselves (manufacturer + code, no separator); the catalog's
-`model` field for every one of its 910 devices"""
+`model` field for every one of its devices"""
 on_drift = """
 Every Android row in the catalog. The two anchors are the entire format: a
 separator appearing between the manufacturer and the model, or a different
-spelling of the SDK string, would make all 910 model strings wrong -- each
+spelling of the SDK string, would make every model string wrong -- each
 one a value no real handset sends."""
 notes = """
 The concatenation really is unseparated, which is why it is quoted whole
@@ -70,7 +70,7 @@ on_drift = """
 The premise of the whole iOS catalog. Passing nil here is what makes the
 client fall back to its own hardcoded platformString table -- so if the app
 starts passing a real device name, the catalog is reading the wrong table and
-every one of its 35 models is the wrong kind of string."""
+every one of its models is the wrong kind of string."""
 
 
 # ===========================================================================
@@ -95,7 +95,7 @@ is_device_model_ok(), simplify_good_device_model(),
 product_name_to_device_model();
 src/desktop.py :: DesktopBuilder.FALLBACK_MODEL"""
 on_drift = """
-Every one of the 821 desktop models, which are computed rather than copied:
+Every desktop model, which are computed rather than copied:
 the builder runs this chain over a real dmidecode probe and keeps only what
 the client would emit. A changed cap silently admits or drops models, and a
 changed HP branch changes the one vendor whose names exceed the cap."""
@@ -170,7 +170,7 @@ src/libbase.py :: LibBase.device_model_from_dmi();
 src/desktop.py :: DesktopBuilder.unix_versions(), KERNELS, DESKTOPS,
 SESSIONS, LIBC, LINUX_VIRT, LINUX_CHASSIS, LINUX_DOC"""
 on_drift = """
-The Linux half of the desktop catalog -- 543 version strings and the
+The Linux half of the desktop catalog -- its version strings and the
 virtualisation and chassis fallbacks in the model pool. The `#ifndef
 Q_OS_LINUX` guard is the reason a Linux row carries no kernel release while a
 BSD row does; losing it would make every Linux version string too short by
@@ -188,6 +188,36 @@ glibc, which is why a musl distribution reports a three-part string."""
 # ===========================================================================
 
 [[citation]]
+id = "telegram_web_k_identity"
+url = "https://raw.githubusercontent.com/morethanwords/tweb/master/src/lib/appManagers/networkerFactory.ts"
+anchors = [
+  "getEnvironment().USER_AGENT",
+  "systemVersion: navigator.platform ||",
+]
+ported_to = "src/web.py :: WebBuilder.MODEL_FORMAT, VERSION_FORMAT"
+on_drift = """
+Both fields of every web row. The catalog holds browser strings because Web K
+sends the browser's own; if it starts naming something else, all of them are
+the wrong kind of value."""
+notes = """
+Web K and not Web A, which sends the same model and its own name for the
+system ("Windows", "macOS", "Linux") as the version."""
+
+
+[[citation]]
+id = "edge_user_agent"
+url = "https://raw.githubusercontent.com/MicrosoftDocs/edge-developer/main/microsoft-edge/web-platform/user-agent-guidance.md"
+anchors = [
+  "(Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/",
+  ".0.0.0 Safari/537.36 Edg/",
+]
+ported_to = "src/web.py :: WebBuilder.EDGE_SUFFIX, CHROMIUM_PRODUCT"
+on_drift = """
+The token that tells an Edge row from a Chrome one, and the frozen `.0.0.0`
+both carry after the major version."""
+
+
+[[citation]]
 id = "chromium_user_agent"
 url = "https://raw.githubusercontent.com/chromium/chromium/main/components/embedder_support/user_agent_utils.cc"
 anchors = [
@@ -202,7 +232,7 @@ src/web.py :: WebBuilder.CHROMIUM_TEMPLATE, CHROMIUM_PRODUCT, EDGE_SUFFIX;
 src/web.py :: WebPlatform.chromium -- together every Chrome and Edge user
 agent in the web catalog"""
 on_drift = """
-All 24 Chromium rows, which are generated from this template rather than
+Every Chrome and Edge row, which are generated from this template rather than
 collected: only the major version is fetched, from Google's own feed. A
 changed platform token or a new WebKit number would make every Chrome and
 Edge string in the catalog a value no browser sends."""
@@ -215,7 +245,7 @@ joins them and the file wraps the line between them."""
 
 [[citation]]
 id = "gecko_user_agent"
-url = "https://raw.githubusercontent.com/mozilla/gecko-dev/master/netwerk/protocol/http/nsHttpHandler.cpp"
+url = "https://raw.githubusercontent.com/mozilla-firefox/firefox/main/netwerk/protocol/http/nsHttpHandler.cpp"
 anchors = [
   "#ifdef XP_WIN",
   "#  define UA_SPARE_PLATFORM",
@@ -231,7 +261,7 @@ src/web.py :: WebPlatform.firefox_platform, WebPlatform.firefox_oscpu --
 the per-OS
 Gecko comment"""
 on_drift = """
-All nine Firefox user agents, and with them the only non-Chromium template in
+Every Firefox user agent, and with them the only non-Chromium template in
 the catalog -- the one row that proves the generator is not simply emitting
 one shape. UA_SPARE_PLATFORM is why Firefox on Windows alone drops the
 platform token, which is the single most easily mis-ported detail here."""
@@ -281,8 +311,8 @@ src/firmware.py :: FirmwareHarvest.SOURCE_ORDER, SOURCE_ORDER_PROP,
 PROP_PATH and resolve()"""
 on_drift = """
 Which partition's build.prop wins when a firmware dump's partitions disagree
-about the manufacturer or the model -- and so the retail identity of the 64
-OPPO, realme and vivo devices. A changed default order would make the
+about the manufacturer or the model -- and so the retail identity of every
+OPPO, realme and vivo device. A changed default order would make the
 harvest read a placeholder where the retail value used to be found."""
 notes = """
 A GitHub mirror of AOSP rather than android.googlesource.com, which serves
