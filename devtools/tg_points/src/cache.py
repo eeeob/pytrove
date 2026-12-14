@@ -50,3 +50,11 @@ class Cache:
         path.write_bytes(data)
         print(f"  downloaded {name} ({len(data)} bytes)")
         return data
+
+    def drop(self, name: str) -> None:
+        """Forget the cache entry `name`, for a body that turned out not to be the source.
+
+        The cache wins over the network, so an error page left here would be
+        read again on every later run.
+        """
+        (self.directory / name).unlink(missing_ok=True)

@@ -1,7 +1,7 @@
 """The tool's door: `python -m devtools.tg_points`.
 
 The only file in this directory. Everything else is a named section --
-`src/` for the logic, `sources/`, `schedule/`, `ported/` and `docs/` for the
+`src/` for the logic, `sources/`, `schedule/` and `docs/` for the
 declarations, `.cache/` for the downloads.
 
 This runs the tool and nothing else. Source checking and cache cleaning

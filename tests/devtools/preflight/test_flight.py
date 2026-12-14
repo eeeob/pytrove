@@ -202,6 +202,20 @@ def test_an_unreachable_source_is_waived_only_when_asked(world: World) -> None:
     assert world.launched == [[]]
 
 
+@pytest.mark.parametrize("state", [State.GONE, State.FLAKY])
+def test_a_source_the_tool_builds_without_never_shuts_the_door(world: World, state: State) -> None:
+    path = Layout.registry_path("fake")
+    text = path.read_text(encoding="utf-8")
+    path.write_text(text.replace('on_removal = "nothing"', 'optional = true\non_removal = "x"'))
+    world.answers["other"] = state
+
+    for _ in range(3):
+        assert Dispatcher.main(["fake"]) == Exit.OK
+    assert len(world.launched) == 3
+    # Three runs in a row still make it somebody's job to look.
+    assert Cli.main(["--tool", "fake", "--quiet", "--allow-flaky"]) == Exit.DEAD
+
+
 def test_asking_for_help_checks_nothing(world: World) -> None:
     assert Dispatcher.main(["fake", "--help"]) == Exit.OK
     assert world.launched == [["--help"]]

@@ -95,6 +95,9 @@ class Source:
     contract: Contract | None = None
     fingerprint: Fingerprint | None = None
 
+    #: The tool builds without it, so its failure is reported and never gates.
+    optional: bool = False
+
     #: Where in the tool this source is read, named precisely enough that a
     #: developer told to remove it knows every place to look.
     consumed_by: str = ""
@@ -420,6 +423,8 @@ class Report:
     #: page that moved is news and not an obstacle. It is still reported, and
     #: it still escalates if it stays broken.
     watched: frozenset[str] = frozenset()
+    #: Ids of the sources declared `optional`, which gate nothing either.
+    optional: frozenset[str] = frozenset()
 
     #: Consecutive failing runs before a source is called dead rather than
     #: unlucky. At a weekly cadence that is three weeks, long enough that no
@@ -431,8 +436,8 @@ class Report:
 
     @property
     def gating(self) -> tuple[Verdict, ...]:
-        """The verdicts that can stop a build: everything but the watches."""
-        return tuple(v for v in self.verdicts if v.source_id not in self.watched)
+        """The verdicts that can stop a build: not the watches, nor an optional source."""
+        return tuple(v for v in self.verdicts if v.source_id not in self.watched | self.optional)
 
     @property
     def fatal(self) -> tuple[Verdict, ...]:

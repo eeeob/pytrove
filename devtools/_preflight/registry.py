@@ -220,6 +220,7 @@ SOURCE_KEYS: Final[frozenset[str]] = frozenset(
         "probe_url",
         "cache",
         "on_change",
+        "optional",
         "contract",
         "fingerprint",
         "consumed_by",
@@ -248,6 +249,10 @@ def _source(table: dict[str, Any], index: int) -> Source:
     _reject_unknown(table, SOURCE_KEYS, where)
     _require(table, "id", where)
     fingerprint = _block(table, "fingerprint", where)
+    optional = table.get("optional", False)
+    if not isinstance(optional, bool):
+        msg = f"{where}: optional must be true or false, not {optional!r}"
+        raise RegistryError(msg)
 
     source = Source(
         id=_text(table, "id", where),
@@ -257,6 +262,7 @@ def _source(table: dict[str, Any], index: int) -> Source:
         on_change=_member(Policy, table.get("on_change", Policy.DELETE), "on_change", where),
         contract=_contract(_block(table, "contract", where), where),
         fingerprint=None if fingerprint is None else _fingerprint(fingerprint, where),
+        optional=optional,
         consumed_by=_text(table, "consumed_by", where),
         on_removal=_text(table, "on_removal", where),
         notes=_text(table, "notes", where),

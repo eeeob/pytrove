@@ -224,8 +224,9 @@ shape and lose every version it listed.
 
 A tool that queries an endpoint once per device, or clones it, has no one body
 to cache. It declares `probe_url`, one representative request, **instead of**
-`url` and `cache`, and its cache as a `[[derived]]` entry. `notes` is optional
-everywhere.
+`url` and `cache`, and its cache as a `[[derived]]` entry. `optional = true` is
+for a source the tool builds without: its failure is reported, and counted, but
+never refuses a build. `notes` can go anywhere.
 
 The keys of `[source.contract]`, beside `kind`:
 
