@@ -276,6 +276,7 @@ SOURCE_BLOCK = (
         (SOURCE_BLOCK + "cost = 1\n", "unknown key"),
         (SOURCE_BLOCK + "notes = 1\n", "notes must be a string"),
         (SOURCE_BLOCK + "contract = 1\n", "contract must be a table"),
+        (SOURCE_BLOCK + 'optional = "yes"\n', "optional must be true or false"),
         ("tool = 1\n" + SOURCE_BLOCK, "tool must be a table"),
         ('[tool]\nscratch = "dir"\n' + SOURCE_BLOCK, "scratch must be a list"),
         (

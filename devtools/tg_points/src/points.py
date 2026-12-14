@@ -64,7 +64,8 @@ class Points:
         try:
             return json.loads(self.cache.fetch(name, url))
         except ValueError as exc:
-            msg = f"{name} is not JSON ({exc})"
+            self.cache.drop(name)
+            msg = f"{name} is not JSON ({exc}); it was dropped, so run again"
             raise SystemExit(msg) from exc
 
     def base(self) -> list[Point]:
@@ -182,20 +183,19 @@ class Points:
             )
 
     def previous(self) -> set[Point]:
-        """The points of the file this run replaces; empty when there is none."""
-        path = self.data_dir / self.OUT_FILE
-        if not path.is_file():
+        """The points of the file this run replaces; empty when there is none to read."""
+        try:
+            rows = json.loads((self.data_dir / self.OUT_FILE).read_text(encoding="utf-8"))
+            return {(uid, day) for uid, day in rows}
+        except (OSError, ValueError, TypeError):
             return set()
-        return {(uid, day) for uid, day in json.loads(path.read_text(encoding="utf-8"))}
 
     # --- output ------------------------------------------------------------
 
-    def write(self, rows: list[Point]) -> None:
-        """Write the points, one per line as the file has always been."""
+    def render(self, rows: list[Point]) -> str:
+        """Return the file's text: one point per line, as it has always been."""
         lines = ",\n".join(f'  [{uid}, "{day}"]' for uid, day in rows)
-        out = self.data_dir / self.OUT_FILE
-        out.write_text(f"[\n{lines}\n]\n", encoding="utf-8", newline="\n")
-        print(f"tg_points: {len(rows)} points -> {out}")
+        return f"[\n{lines}\n]\n"
 
     def collect(self, today: date) -> list[Point]:
         """Gather, merge and report; the caller writes once every file is ready."""

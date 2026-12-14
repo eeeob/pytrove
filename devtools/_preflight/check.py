@@ -213,4 +213,5 @@ class Checker:
             network=network,
             first_run=self.lock.is_new,
             watched=frozenset(w.id for w in self.registry.watches),
+            optional=frozenset(s.id for s in self.registry.sources if s.optional),
         )

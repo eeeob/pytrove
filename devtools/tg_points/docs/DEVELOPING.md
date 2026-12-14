@@ -40,10 +40,12 @@ next run fetches it again.
 
 A build that cannot finish (a source that does not answer, a malformed row, a
 date outside Telegram's lifetime, a block that cannot be dated) prints
-`not built: <why>`, writes nothing and exits 1. `cli.build` collects both files
-before it writes either, so the data on disk is always the old pair or a whole
-new one. ssleg is the exception: it only feeds the cross-check, so without it
-the run says `ssleg cross-check skipped` and goes on.
+`not built: <why>` and exits 1. `cli.build` collects both files before it writes
+either, and writes both beside the old ones before it moves either into place,
+so a full disk or a locked file leaves the old pair. ssleg is the exception: it
+only feeds the cross-check, so without it the run says `ssleg cross-check
+skipped` and goes on, and `optional = true` in its declaration keeps the front
+door open too.
 
 A run prints what it did:
 
@@ -95,7 +97,8 @@ Every URL, file name and threshold is a `ClassVar` on the class that uses it.
 
 `data/tg_points.json`, 212 points from 2013-08-14 to 2025-11-11. These are the
 points the library first shipped with; it was copied by hand before this tool
-existed. The repository has one commit (2026-01-25) and has not changed since.
+existed. The file has one commit (2026-01-25), and the repository has not
+changed since that week.
 It is itself a copy of `Jobians/telegram-id-age`'s `dataset.json` (2025-11-22),
 which gathered the points from "X joined Telegram" service messages and
 declares MIT only in its `package.json`.
@@ -184,6 +187,10 @@ openings do not move strictly forward.
 ssleg's pool for the same ids. A gap of `Blocks.DRIFT_DAYS` (14) or more is
 marked `!`. It never stops the build: ssleg is one person's server.
 
+When ssleg closes the pool of the last block, or lists one above it, the run
+warns that a new block seems to have opened. It did in December 2026: ssleg has
+8.8-9.0e9 ending 2026-10-30, and LyAdminBot listed nothing from 9.0e9 yet.
+
 ## Rejected sources
 
 Checked in October 2026, so they need not be looked at again until something
@@ -205,7 +212,7 @@ by hand. What the tool can do is notice:
 
 - **The weekly preflight** (`schedule/schedule.toml`, run daily by
   `.github/workflows/devtools-preflight.yml`) compares each source with the
-  sha256 in `sources/sources.lock.json`. A changed byte is exit 2 and a lock
+  sha256 in `sources/sources.lock.json`. A changed byte is exit 10 and a lock
   commit on `main`: rebuild. A new block appears this way, the day LyAdminBot
   appends it to `randomizedBlocks`.
 - **The run itself** warns when the newest point is more than 180 days old,
@@ -231,9 +238,11 @@ pytest tests/tools/tg                              # the shipped data, through t
 
 ## Known limitations
 
-- **An id past the last block's high bound** (9e9 today, not yet reached)
-  counts as part of the last block. Telegram will have opened a new one by
-  then; it reaches the data when LyAdminBot appends it.
+- **An id past the last block's high bound** (9e9 today) counts as part of the
+  last block, so it is dated too early. ssleg says Telegram has handed such ids
+  out since 2026-10-31; the block reaches the data when LyAdminBot appends it,
+  and until then every run warns. ssleg stays a cross-check and is not used to
+  open the block.
 - **The open block's window grows every day**, so the estimate for an id in it
   drifts later until the next block opens. That is the honest answer: such an
   account could have been made any day since the block opened.

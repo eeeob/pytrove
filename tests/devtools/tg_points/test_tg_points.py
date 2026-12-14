@@ -68,6 +68,10 @@ def _out(points: Points) -> Path:
     return points.data_dir / Points.OUT_FILE
 
 
+def _write(points: Points) -> None:
+    _out(points).write_text(points.render(points.collect(TODAY)), encoding="utf-8", newline="\n")
+
+
 # --- the cache --------------------------------------------------------------
 
 
@@ -237,7 +241,7 @@ def test_the_report_has_nothing_to_compare_without_a_current_file(tmp_path: Path
 
 def test_the_output_keeps_the_files_one_point_per_line_layout(tmp_path: Path) -> None:
     points = _sources(tmp_path)
-    points.write(points.collect(TODAY))
+    _write(points)
     assert _out(points).read_bytes() == (
         b'[\n  [0, "2013-08-14"],\n  [2768409, "2013-11-01"],\n  [7679610, "2013-12-31"]\n]\n'
     )
@@ -246,9 +250,9 @@ def test_the_output_keeps_the_files_one_point_per_line_layout(tmp_path: Path) ->
 def test_a_rebuild_from_the_same_cache_is_byte_identical(tmp_path: Path) -> None:
     observations = {"a": [[9, _unix("2020-01-01")]], "b": [[8, _unix("2019-01-01")]]}
     points = _sources(tmp_path, observations=observations)
-    points.write(points.collect(TODAY))
+    _write(points)
     first = _out(points).read_bytes()
-    points.write(points.collect(TODAY))
+    _write(points)
     assert _out(points).read_bytes() == first
 
 
@@ -318,14 +322,17 @@ def test_an_opening_outside_telegrams_lifetime_stops_the_build(tmp_path: Path) -
         _blocks(tmp_path, observations={"o": []}, constraints=seen).build(TODAY)
 
 
+POOL_DAYS = {200: ("2024-02-23", "2024-05-31"), 300: ("2024-06-25", "2024-09-01")}
+
+
 def test_sslegs_pools_are_read_as_highest_id_and_first_day(tmp_path: Path) -> None:
-    assert _blocks(tmp_path, ssleg=POOLS).pools() == {200: "2024-02-23", 300: "2024-06-25"}
+    assert _blocks(tmp_path, ssleg=POOLS).pools() == POOL_DAYS
 
 
 def test_sslegs_file_is_parsed_and_never_run(tmp_path: Path) -> None:
     marker = tmp_path / "ran"
     hostile = f"open({str(marker)!r}, 'w').close()\n{POOLS}"
-    assert _blocks(tmp_path, ssleg=hostile).pools() == {200: "2024-02-23", 300: "2024-06-25"}
+    assert _blocks(tmp_path, ssleg=hostile).pools() == POOL_DAYS
     assert not marker.exists()
 
 
@@ -370,7 +377,7 @@ def test_the_cross_check_prints_each_opening_beside_its_pool(
 ) -> None:
     blocks = _blocks(tmp_path, ssleg=POOLS)
     blocks.cross_check(
-        [(100, 200, "2024-02-20"), (200, 300, "2024-06-01"), (300, 400, "2024-10-01")]
+        [(100, 200, "2024-02-20"), (200, 300, "2024-06-01"), (300, 400, "2024-10-01")], TODAY
     )
 
     printed = capsys.readouterr().out
@@ -382,7 +389,7 @@ def test_the_cross_check_prints_each_opening_beside_its_pool(
 def test_the_cross_check_is_skipped_not_fatal_without_ssleg(
     tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    _blocks(tmp_path).cross_check([(100, 200, "2024-02-20")])
+    _blocks(tmp_path).cross_check([(100, 200, "2024-02-20")], TODAY)
     assert "ssleg cross-check skipped: --offline but" in capsys.readouterr().out
 
 
@@ -399,10 +406,41 @@ def test_a_broken_pool_file_costs_the_cross_check_and_not_the_build(
 
 def test_the_blocks_are_written_one_per_line_in_id_order(tmp_path: Path) -> None:
     blocks = _blocks(tmp_path, ssleg=POOLS)
-    blocks.write(blocks.collect(TODAY))
+    _cli.build(blocks.points.cache, TODAY, blocks.points.data_dir)
     assert (blocks.points.data_dir / Blocks.OUT_FILE).read_bytes() == (
         b'[\n  [100, 200, "2024-02-20"],\n  [200, 300, "2024-06-01"]\n]\n'
     )
+
+
+@pytest.mark.parametrize(
+    ("highest", "last_day", "warns"),
+    [(300, "2026, 10, 30", True), (300, "2026, 11, 1", False), (400, "2026, 11, 1", True)],
+)
+def test_a_pool_ssleg_closed_or_opened_past_the_last_block_is_a_warning(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str], highest: int, last_day: str, *, warns: bool
+) -> None:
+    # ssleg saw 9.0e9 open weeks before LyAdminBot listed it, and the run ended
+    # on a line that read as agreement.
+    pools = (
+        "uid_dict = {300: (date(2024, 6, 25), date(2026, 11, 1)), "
+        f"{highest}: (date(2024, 6, 25), date({last_day}))}}"
+    )
+    _blocks(tmp_path, ssleg=pools).cross_check([(200, 300, "2024-06-01")], TODAY)
+
+    assert ("a block from 0.0e9 up seems to have opened" in capsys.readouterr().out) is warns
+
+
+def test_an_id_lyadminbot_saw_past_the_last_block_is_a_warning(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    blocks = _blocks(tmp_path)
+    rows = {"k": [[150, _unix("2024-02-20")], [305, _unix("2026-10-31")]]}
+    payload = {"observations": rows, "constraints": {}, "randomizedBlocks": [[100, 300]]}
+    (blocks.points.cache.directory / Points.LYADMINBOT_FILE).write_text(json.dumps(payload))
+
+    blocks.collect(TODAY)
+
+    assert "LyAdminBot has seen 305" in capsys.readouterr().out
 
 
 # --- the command line -------------------------------------------------------
@@ -420,6 +458,40 @@ def test_a_build_writes_both_files_or_neither(tmp_path: Path) -> None:
     with pytest.raises(SystemExit, match="not back to back"):
         _cli.build(bad.cache, TODAY, bad.data_dir)
     assert list(bad.data_dir.iterdir()) == []
+
+
+@pytest.mark.parametrize("locked", [Points.OUT_FILE, Blocks.OUT_FILE])
+def test_a_file_that_cannot_be_replaced_leaves_the_old_pair(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, locked: str
+) -> None:
+    points = _blocks(tmp_path, ssleg=POOLS).points
+    for name in (Points.OUT_FILE, Blocks.OUT_FILE):
+        (points.data_dir / name).write_text("[]", encoding="utf-8")
+    replace = Path.replace
+
+    def _replace(self: Path, target: Path) -> Path:
+        if target.name == locked:
+            msg = "in use"
+            raise PermissionError(msg)
+        return replace(self, target)
+
+    monkeypatch.setattr(Path, "replace", _replace)
+
+    with pytest.raises(SystemExit, match="could not write"):
+        _cli.build(points.cache, TODAY, points.data_dir)
+    assert {p.name: p.read_text() for p in points.data_dir.iterdir()} == {
+        Points.OUT_FILE: "[]",
+        Blocks.OUT_FILE: "[]",
+    }
+
+
+def test_a_damaged_output_file_does_not_stop_its_own_repair(tmp_path: Path) -> None:
+    points = _blocks(tmp_path, ssleg=POOLS).points
+    (points.data_dir / Points.OUT_FILE).write_text("[[1,", encoding="utf-8")
+
+    _cli.build(points.cache, TODAY, points.data_dir)
+
+    assert json.loads((points.data_dir / Points.OUT_FILE).read_text(encoding="utf-8"))
 
 
 def test_the_cli_exits_0_when_the_data_is_written(monkeypatch: pytest.MonkeyPatch) -> None:

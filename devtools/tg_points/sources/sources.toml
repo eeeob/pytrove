@@ -6,13 +6,13 @@
 #  code from here: this file is the only thing the checker and the generator
 #  share.
 #
-#  Neither source declares a fingerprint, on purpose. A count of points would
+#  No source declares a fingerprint, on purpose. A count of points would
 #  miss the change that matters most in this data -- a date corrected in place
 #  -- so the lock keeps a sha256 of each file instead, and any byte that moves
 #  is CHANGED: the cached copy is dropped and the next build fetches it again.
-#  Both files are a few kilobytes, so a false alarm costs one small download.
+#  Every file is a few kilobytes, so a false alarm costs one small download.
 #
-#  Both URLs follow the default branch rather than a pinned commit. A pin can
+#  Every URL follows the default branch rather than a pinned commit. A pin can
 #  never report an update, and bumping one would not even clear the cache,
 #  because the lock's declaration digest does not include the URL.
 
@@ -32,13 +32,13 @@ on_change = "delete"
 consumed_by = "src/points.py :: Points.base(); WIZARDLOOP_URL, WIZARDLOOP_FILE"
 on_removal = """
 The 212 base points, from 2013-08-14 to 2025-11-11 -- everything before the
-block era (ids below 7e9) except a few dozen LyAdminBot rows. No other
+block era (ids below 7e9) except about a hundred LyAdminBot rows. No other
 MIT-licensed source holds them. They are also in git, in the current
 tg_points.json: if the repository is gone, keep those rows by hand (a ClassVar
 in src/points.py) rather than rebuilding without them."""
 notes = """
-Published once, in a single commit on 2026-01-25, and never touched since; it
-is itself a copy of Jobians/telegram-id-age's dataset.json (2025-11-22),
+The file has one commit, of 2026-01-25, and the repository none after that
+week; it is itself a copy of Jobians/telegram-id-age's dataset.json (2025-11-22),
 which declares MIT only in package.json. Its dates run late against
 LyAdminBot's constraints -- see docs/DEVELOPING.md -- but nothing better
 covers the sequential era, so it stays the base."""
@@ -61,7 +61,7 @@ src/blocks.py :: Blocks.bounds(), build()"""
 on_removal = """
 Every point newer than 2025-11-11 -- the 2026 observations, the rounded
 block-era ids of external-dataset-2026-08, the two owner-confirmed
-registrations -- and every block: its bounds and the rows that date its
+registrations, about a hundred rows below 7e9 -- and every block: its bounds and the rows that date its
 opening. Without it tg_points.json stops at WizardLoop's last point and
 tg_blocks.json cannot be built at all. No other MIT source is maintained; see
 docs/DEVELOPING.md for the ones that were rejected and why."""
@@ -89,6 +89,7 @@ id = "ssleg_pools"
 url = "https://git.ssleg.tech/anton/tg_account_age/raw/branch/master/tg_account_age.py"
 cache = "ssleg_pools.txt"
 on_change = "delete"
+optional = true
 consumed_by = "src/blocks.py :: Blocks.pools(), cross_check(); SSLEG_URL, SSLEG_FILE"
 on_removal = """
 Only the cross-check: the column beside each block opening that says when an
