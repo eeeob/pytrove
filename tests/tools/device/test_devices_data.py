@@ -359,17 +359,18 @@ def test_every_android_code_exists_in_googles_catalog() -> None:
     assert not missing, f"{len(missing)} codes are not real devices: {missing[:5]}"
 
 
-def test_every_catalog_group_has_an_explicit_share() -> None:
+def test_every_catalog_group_has_a_share_and_every_share_a_group() -> None:
     # A group the table does not name falls back to 1.0, which is how OPPO,
     # vivo and realme would have landed at a fraction of their real share the
     # moment they were added -- silently, since nothing else would complain.
+    # The other way round, a share nobody has is a brand a build lost.
     groups = {
         device.get("brand") or device.get("vendor")
         for name in ("android", "desktop", "ios", "web")
         for device in _load(name)["devices"]
     } - {None}
 
-    assert groups <= set(GROUP_SHARES), sorted(groups - set(GROUP_SHARES))
+    assert groups == set(GROUP_SHARES), sorted(groups ^ set(GROUP_SHARES))
 
 
 def test_android_manufacturer_casing_is_the_measured_set() -> None:
@@ -379,7 +380,7 @@ def test_android_manufacturer_casing_is_the_measured_set() -> None:
     # casing is not Google's retail branding and cannot be guessed from it.
     measured = {"samsung", "Google", "Xiaomi", "OnePlus", "motorola", "OPPO", "realme", "vivo"}
 
-    assert {d["manufacturer"] for d in _load("android")["devices"]} <= measured
+    assert {d["manufacturer"] for d in _load("android")["devices"]} == measured
 
 
 def test_no_generic_system_image_code_reaches_the_android_catalog() -> None:

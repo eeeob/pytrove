@@ -7,6 +7,7 @@ import os
 import shutil
 import stat
 import urllib.request
+from http.client import HTTPException
 from typing import TYPE_CHECKING, Any, NoReturn
 
 from .shared import CACHE_DIR, USER_AGENT
@@ -49,7 +50,11 @@ class Cache:
     # --- cached downloads -------------------------------------------------
 
     def fetch(self, name: str, url: str) -> bytes:
-        """`url`, from the cache when it is there and from the network when not."""
+        """`url`, from the cache when it is there and from the network when not.
+
+        A source that does not answer stops the platform that needs it: an
+        outage is never read as an empty source, and `cli` builds the rest.
+        """
         path = self.path(name)
         if path.exists():
             return path.read_bytes()
@@ -57,9 +62,12 @@ class Cache:
             msg = f"--offline but {path} is missing"
             raise SystemExit(msg)
 
-        data = self.download(url)
-        self.directory.mkdir(parents=True, exist_ok=True)
-        path.write_bytes(data)
+        try:
+            data = self.download(url)
+        except (OSError, HTTPException) as exc:
+            msg = f"{url} did not answer ({type(exc).__name__}: {exc})"
+            raise SystemExit(msg) from exc
+        self._store(name, data)
         print(f"  downloaded {name} ({len(data)} bytes)")
         return data
 
@@ -70,8 +78,18 @@ class Cache:
         return self.fetch(name, url).decode(encoding, errors)
 
     def fetch_json(self, name: str, url: str) -> Any:
-        """Return the cache entry `name`, fetched from `url` if absent, as JSON."""
-        return json.loads(self.fetch(name, url))
+        """Return the cache entry `name`, fetched from `url` if absent, as JSON.
+
+        A body that is not JSON is dropped: the cache wins over the network, so
+        an error page kept here would be read again on every later run.
+        """
+        data = self.fetch(name, url)
+        try:
+            return json.loads(data)
+        except ValueError as exc:
+            self.path(name).unlink()
+            msg = f"{name} from {url} is not JSON ({exc}); it was dropped, so run again"
+            raise SystemExit(msg) from exc
 
     # --- uncached network -------------------------------------------------
 
@@ -93,14 +111,28 @@ class Cache:
 
     # --- cache-only storage ----------------------------------------------
 
+    def _store(self, name: str, data: bytes) -> None:
+        """Write the cache entry `name` whole or not at all.
+
+        Any file here is believed on sight, so half of one, left by a run that
+        was interrupted, would be built from without a word.
+        """
+        self.directory.mkdir(parents=True, exist_ok=True)
+        partial = self.path(f"{name}.part")
+        partial.write_bytes(data)
+        partial.replace(self.path(name))
+
     def read_json(self, name: str) -> Any:
         """Read the cache entry `name` as JSON."""
-        return json.loads(self.path(name).read_text(encoding="utf-8"))
+        try:
+            return json.loads(self.path(name).read_text(encoding="utf-8"))
+        except ValueError as exc:
+            msg = f"{self.path(name)} is not JSON ({exc}); delete it to harvest again"
+            raise SystemExit(msg) from exc
 
     def write_json(self, name: str, value: Any) -> None:
         """Write `value` to the cache entry `name` as JSON."""
-        self.directory.mkdir(parents=True, exist_ok=True)
-        self.path(name).write_text(json.dumps(value), encoding="utf-8")
+        self._store(name, json.dumps(value).encode())
 
     def read_lines(self, name: str) -> list[str]:
         """Read the cache entry `name` as a list of lines."""
@@ -108,8 +140,7 @@ class Cache:
 
     def write_lines(self, name: str, lines: Iterable[str]) -> None:
         """Write `lines` to the cache entry `name`, one per line."""
-        self.directory.mkdir(parents=True, exist_ok=True)
-        self.path(name).write_text("\n".join(lines), encoding="utf-8")
+        self._store(name, "\n".join(lines).encode())
 
     def wipe(self, name: str) -> None:
         """Delete a cached directory, clearing read-only bits as it goes.

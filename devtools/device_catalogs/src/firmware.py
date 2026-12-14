@@ -305,11 +305,11 @@ class FirmwareHarvest:
             # offline rebuild right after a clean still has every device the
             # last harvest proved. It gains no new ones, which is the honest
             # outcome of having no network.
-            if not self.cache.has(self.PREV_FILE):
+            if not (kept := self.merge([])):
                 self.cache.missing(
                     f"no {self.RECORDS_FILE} in the cache; run once with network access"
                 )
-            return self.store(self.merge([]))
+            return self.store(kept)
 
         try:
             listed = {brand: self.dumps(brand) for brand in self.BRANDS}
@@ -348,14 +348,16 @@ class FirmwareHarvest:
         and RECORD_MAX_AGE_DAYS expires it on the schedule it always had.
         """
         print(f"  the dumps API did not answer: {type(exc).__name__} {exc}")
-        if not self.cache.has(self.PREV_FILE):
+        # Nothing to carry covers a set-aside file that is empty, too: an outage
+        # once wrote `[]`, and carrying it takes three brands off the catalog.
+        if not (kept := self.merge([])):
             msg = (
                 f"the dumps API did not answer ({type(exc).__name__}: {exc}) and no "
                 f"earlier harvest is cached to carry.\nthe cache was left as it was; "
                 f"retry once {self.BASE} answers again."
             )
             raise SystemExit(msg)
-        return self.store(self.merge([]))
+        return self.store(kept)
 
     # --- step 4: accumulate ----------------------------------------------
 

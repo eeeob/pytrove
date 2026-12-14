@@ -108,14 +108,14 @@ reports 'Unknown iPhone' for anything it omits -- so the iOS catalog cannot be
 built from any other source."""
 notes = """
 The most fragile source here, and the reason this contract exists. The parser
-finds the method by string index and then reads it with a regex, so a refactor
-upstream raises ValueError in the middle of a build. The contract turns that
-into a stop before the build, with a report that says what to re-verify."""
+finds the method by its signature and reads it with a regex. The contract asks
+for the conditions that regex rests on, so a refactor stops the run before the
+build; the parser itself refuses a method it can read only part of."""
 
   [source.contract]
   kind = "text"
   must_contain = ["- (NSString *)platformString"]
-  must_match = 'return @"iPhone'
+  must_match = 'isEqualToString:@"iPhone'
   min_matches = 40
 
   [source.fingerprint]
@@ -195,12 +195,11 @@ devices would have to leave the catalog rather than be dated by guess."""
   [source.contract]
   kind = "json_list"
   min_items = 5
-  #  `support` is absent from motorola-mobility and `link` from oneplus, so
-  #  only the three keys every family really carries are required.
-  item_keys = ["cycle", "releaseDate", "eol"]
-
-  [source.fingerprint]
-  kind = "json_len"
+  #  `support` is what bounds a phone's version list. Motorola publishes none,
+  #  so its entry below is the one that does not ask for it.
+  item_keys = ["cycle", "releaseDate", "support", "eol"]
+  #  No fingerprint here or on the three families below, so the whole body is
+  #  compared: a corrected date moves a phone's ceiling without adding a row.
 
 
 [[source]]
@@ -214,10 +213,7 @@ on_removal = "Release dates for Google Pixel; its 19 devices would leave the cat
   [source.contract]
   kind = "json_list"
   min_items = 5
-  item_keys = ["cycle", "releaseDate", "eol"]
-
-  [source.fingerprint]
-  kind = "json_len"
+  item_keys = ["cycle", "releaseDate", "support", "eol"]
 
 
 [[source]]
@@ -231,10 +227,7 @@ on_removal = "Release dates for OnePlus; its 28 devices would leave the catalog.
   [source.contract]
   kind = "json_list"
   min_items = 5
-  item_keys = ["cycle", "releaseDate", "eol"]
-
-  [source.fingerprint]
-  kind = "json_len"
+  item_keys = ["cycle", "releaseDate", "support", "eol"]
 
 
 [[source]]
@@ -249,9 +242,6 @@ on_removal = "Release dates for Motorola; its 114 devices would leave the catalo
   kind = "json_list"
   min_items = 5
   item_keys = ["cycle", "releaseDate", "eol"]
-
-  [source.fingerprint]
-  kind = "json_len"
 
 
 [[source]]
@@ -481,9 +471,8 @@ consumed_by = "src/web.py :: WebBuilder.edge_majors(); EDGE_URL, EDGE_FILE, EDGE
 on_removal = "Released Edge versions per platform; its nine user agents leave the catalog."
 notes = """
 One response covering every channel, which the builder filters to Stable. The
-fingerprint is therefore the newest major across ALL channels -- Beta or Dev,
-usually two ahead of Stable. That is deliberate: it still moves exactly when
-the feed moves, and no regex can filter by channel without parsing structure."""
+fingerprint reads the first version after the Stable heading, which is its
+newest: the largest number in the body is Dev's, and it moves on other days."""
 
   [source.contract]
   kind = "json_list"
@@ -492,7 +481,7 @@ the feed moves, and no regex can filter by channel without parsing structure."""
 
   [source.fingerprint]
   kind = "regex_max_int"
-  pattern = '"ProductVersion":\s*"(\d+)\.'
+  pattern = '(?s)"Product":\s*"Stable".*?"ProductVersion":\s*"(\d+)\.'
 
 
 # ===========================================================================

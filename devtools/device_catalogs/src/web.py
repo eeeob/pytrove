@@ -394,7 +394,8 @@ class WebBuilder(Builder):
             print(f"  {group}: {', '.join(str(m) for m, _ in majors)}")
 
         if empty:
-            print(f"  WARNING: no release found for {', '.join(empty)}")
+            msg = f"no release found for {', '.join(empty)}; the feed's shape has moved"
+            raise SystemExit(msg)
 
         seen = collections.Counter(d["model"] for d in devices)
         duplicates = [model for model, count in seen.items() if count > 1]

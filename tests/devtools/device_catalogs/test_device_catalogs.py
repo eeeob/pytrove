@@ -330,6 +330,20 @@ def test_an_unanswered_api_with_nothing_to_carry_writes_nothing(
     assert not harvest.cache.has(FirmwareHarvest.RECORDS_FILE)
 
 
+@pytest.mark.parametrize("offline", [True, False])
+def test_an_empty_set_aside_file_is_nothing_to_carry(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, *, offline: bool
+) -> None:
+    # The janitor ages whatever the outage wrote, `[]` included, into .prev.
+    harvest = _harvest(tmp_path, offline=offline, aside=[])
+    monkeypatch.setattr(harvest.cache, "download", _no_answer)
+
+    with pytest.raises(SystemExit):
+        harvest.records()
+
+    assert not harvest.cache.has(FirmwareHarvest.RECORDS_FILE)
+
+
 def test_an_empty_listing_is_a_harvest_and_still_carries(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -393,6 +407,23 @@ def test_a_platform_that_cannot_be_built_does_not_stop_the_others(
     out = capsys.readouterr().out
     assert "not built: android is down" in out
     assert "not built: android -- left as it was" in out
+
+
+def test_a_source_being_down_does_not_stop_the_other_platforms(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # The same promise through a real builder: it used to raise `URLError`
+    # straight past `main`, which only ever caught the stand-ins above.
+    cache = Cache(directory=tmp_path)
+    monkeypatch.setattr(cache, "download", _no_answer)
+    built: list[str] = []
+    down, up = _cli.BUILDERS["ios"], _cli.BUILDERS["web"]
+    monkeypatch.setattr(up, "run", lambda self: built.append(self.key))
+    monkeypatch.setattr(_cli, "BUILDERS", {"ios": down, "web": up})
+    monkeypatch.setattr(_cli, "Cache", lambda **_kw: cache)
+
+    assert _cli.main([]) == 1
+    assert built == ["web"]
 
 
 def test_a_run_that_built_every_platform_exits_0(monkeypatch: pytest.MonkeyPatch) -> None:
