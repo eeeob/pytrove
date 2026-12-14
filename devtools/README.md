@@ -255,7 +255,7 @@ derives_from = ["dumps_listing", "dumps_directory"]
 on_change = "merge"
 max_age_days = 30
 record_max_age_days = 730            # for an accumulating cache
-cost = "~1,500 requests at two a second"
+cost = "a few thousand requests at two a second"
 consumed_by = "src/firmware.py :: FirmwareHarvest.records(); RECORDS_FILE"
 ```
 

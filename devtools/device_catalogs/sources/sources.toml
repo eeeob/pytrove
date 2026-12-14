@@ -307,6 +307,9 @@ id = "dumps_listing"
 #  body. The first page of a brand with more than a hundred devices always
 #  holds a hundred, so this is a pure liveness and markup check.
 probe_url = "https://dumps.tadiphone.dev/dumps/vivo/"
+#  The harvest accumulates, so android builds from the last one without the
+#  host, and stops by itself when there is none. No other platform reads it.
+optional = true
 consumed_by = """
 src/firmware.py :: FirmwareHarvest.repos(), dumps(); WEB, BRANDS, REPO_LINK,
 BRANCH_REF, MIN_ANDROID"""
@@ -335,6 +338,7 @@ rather than by this."""
 id = "dumps_directory"
 #  One overlay directory of one dump, whose content never changes.
 probe_url = "https://dumps.tadiphone.dev/dumps/oppo/op5e8bl1/plain/odm/etc/24203/?h=sys_mssi_64_64only_cn_armv82-user-16-BP2A.250605.015-1767024356686-release-keys--EUEX"
+optional = true
 consumed_by = """
 src/firmware.py :: FirmwareHarvest.tree(), file(), resolve(); TREE_LINK,
 PROP_PATH, OVERLAY_*"""
@@ -539,7 +543,7 @@ derives_from = ["dumps_listing", "dumps_directory"]
 on_change = "merge"
 record_max_age_days = 730
 max_age_days = 30
-cost = "~1,500 requests at two a second, a quarter of an hour"
+cost = "a few thousand requests at two a second, about forty minutes"
 consumed_by = "src/firmware.py :: FirmwareHarvest.records(); RECORDS_FILE"
 notes = """
 The only cache that accumulates, and the reason the merge policy exists. The
