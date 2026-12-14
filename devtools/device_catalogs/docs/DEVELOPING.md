@@ -177,21 +177,32 @@ in `odm/etc/<prjname>/build.<flag>.prop`, selected by the bootloader per project
 and region, so the numbered directory is listed and every `build.*.prop` in it
 is read. Measured casings: `OPPO` upper, `realme` and `vivo` lower.
 
+The host, `dumps.tadiphone.dev`, was a GitLab until November 2026 and is a cgit
+now: one repository per device codename, one branch per dump. Three things about
+it are easy to get wrong:
+
+- **Every branch is read, not the default one.** A branch is one region's
+  firmware, and each region has its own model code.
+- **`?h=<branch>` is always sent.** Without it cgit serves the first branch by
+  name, which is the oldest dump.
+- **It answers about two requests a second**, and 429 past that (measured: four
+  workers lost 13 of 30 requests, two lost none). So there are two workers, a
+  refused request is retried after a pause, and only a 404 means "not there".
+
 **This is the one cache that accumulates**, and the reason the `merge` policy
-exists. The harvest sees the newest `MAX_PAGES` pages per brand, so as dumps
-pile up older devices scroll out of the window and would silently leave the
-catalog. The janitor renames the cache to `firmware_records.prev.json`, the
+exists. A harvest sees only the dumps that are up and answer that day, and a
+phone it did not see would silently leave the catalog. The janitor renames the cache to `firmware_records.prev.json`, the
 harvest merges it back, each `(brand, code)` keeps a `last_seen` stamp, records
 expire after `RECORD_MAX_AGE_DAYS` (730), and the `android` field is a **ceiling
 that never moves down**. The tool learns nothing about preflight from this — only
 the `.prev` filename.
 
-**An API that does not answer is not an empty harvest.** An empty listing is
-the dumps group saying there is nothing, and it is merged like any other run. A
-failed request (a 502, a timeout) says nothing, so `FirmwareHarvest.unanswered()`
-treats it like `--offline`: the `.prev` records are carried with their
-`last_seen` unchanged, and with no `.prev` the build stops without writing. An
-empty `firmware_records.json` is read as missing. Until this was told apart, a
+**A host that does not answer is not an empty harvest.** When a brand's page
+cannot be read, or more than a tenth of the dumps are lost (`MIN_READ`),
+`FirmwareHarvest.unanswered()` treats it like `--offline`: the `.prev` records
+are carried with their `last_seen` unchanged, and with none to carry the build
+stops without writing. An empty `firmware_records.json` or `.prev` is read as
+missing. Until this was told apart, a
 build during an outage on an empty cache wrote `[]` and dropped every OPPO,
 realme and vivo phone from the catalog.
 

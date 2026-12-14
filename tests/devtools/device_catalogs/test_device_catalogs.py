@@ -6,12 +6,11 @@ step that would is driven through a `Cache` pointed at a temporary directory,
 which is the same thing `--offline` does.
 
 What is tested is the one piece of the harvest that keeps state between runs.
-`FirmwareHarvest` is cumulative because the dumps group is a window: it lists
-the newest projects first and only four pages deep, so a phone scrolls out
-from behind newer dumps and a run that cannot see it would otherwise take it
-out of the catalog. The accumulation and the window it compensates for are
-both invisible in the output -- the catalog looks the same either way -- so
-they need checking here or nowhere.
+`FirmwareHarvest` is cumulative because one harvest not seeing a phone is no
+evidence that it stopped existing: a dump is taken down, or cannot be read that
+day. The accumulation is invisible in the output -- the catalog looks the same
+either way -- so it needs checking here or nowhere. How a dump is read is in
+`test_firmware.py`.
 """
 
 from __future__ import annotations as _annotations
@@ -100,9 +99,9 @@ def test_the_record_window_matches_what_the_registry_declares() -> None:
 # ----------------------------- the merge ----------------------------------
 
 
-def test_a_device_the_dump_window_scrolled_past_stays_in_the_catalog(tmp_path: Path) -> None:
+def test_a_device_this_harvest_did_not_see_stays_in_the_catalog(tmp_path: Path) -> None:
     # The case the whole mechanism exists for: OPPOCPH2579 left one run and
-    # came back in the next, because four pages of dumps no longer reached it.
+    # came back in the next.
     harvest = _harvest(tmp_path, aside=[_record("CPH2579", brand="oppo", seen=_days_ago(30))])
 
     merged = harvest.merge([_record("V2401")])
@@ -273,7 +272,7 @@ def test_a_cached_harvest_is_used_as_it_stands(tmp_path: Path) -> None:
     assert harvest.cache.has(FirmwareHarvest.PREV_FILE)
 
 
-# ----------------------- an API that does not answer ----------------------
+# ----------------------- a host that does not answer ----------------------
 #
 # The outage this section exists for: dumps.tadiphone.dev answered 502 to
 # every request, the listing read that as "no dumps", and a build from an
@@ -281,27 +280,14 @@ def test_a_cached_harvest_is_used_as_it_stands(tmp_path: Path) -> None:
 # catalog. A request that fails says nothing; only an answer is a harvest.
 
 
+@pytest.fixture(autouse=True)
+def _no_waiting(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(FirmwareHarvest, "BACKOFF", ())
+
+
 def _no_answer(url: str, *, timeout: int = 0) -> NoReturn:
     msg = f"HTTP Error 502: Bad Gateway ({url}, {timeout}s)"
     raise URLError(msg)
-
-
-def test_a_failed_page_is_not_the_end_of_the_listing(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    # Page one answers with a full page, page two fails: stopping there and
-    # returning what page one held is how the outage went unnoticed.
-    harvest = _harvest(tmp_path)
-
-    def api(path: str) -> list[dict[str, object]]:
-        if "&page=1&" in path:
-            return [{"id": 1, "default_branch": "not-a-release"}]
-        return _no_answer(path)
-
-    monkeypatch.setattr(harvest, "api", api)
-
-    with pytest.raises(URLError):
-        harvest.dumps("vivo")
 
 
 def test_an_unanswered_api_carries_the_last_harvest_unchanged(
@@ -344,23 +330,11 @@ def test_an_empty_set_aside_file_is_nothing_to_carry(
     assert not harvest.cache.has(FirmwareHarvest.RECORDS_FILE)
 
 
-def test_an_empty_listing_is_a_harvest_and_still_carries(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    # The other side of the line: an API that answers with no dumps is a
-    # renewal that found nothing, merged like any other, so what an earlier
-    # harvest proved is carried until its own window runs out.
-    harvest = _harvest(tmp_path, aside=[_record("V2401", seen=_days_ago(40))])
-    monkeypatch.setattr(harvest, "api", lambda path: [])
-
-    assert [r["code"] for r in harvest.records()] == ["V2401"]
-
-
 def test_an_empty_records_file_is_harvested_again(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     # What the outage left behind. Read as it stands it would build a catalog
-    # with none of these brands; read as missing it costs three listings.
+    # with none of these brands; read as missing it costs a harvest.
     harvest = _harvest(tmp_path, aside=[_record("V2401")])
     harvest.cache.write_json(FirmwareHarvest.RECORDS_FILE, [])
     monkeypatch.setattr(harvest.cache, "download", _no_answer)
