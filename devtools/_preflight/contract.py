@@ -90,10 +90,12 @@ class ContractCheck:
 
     @classmethod
     def _decode(cls, contract: Contract, body: bytes) -> str:
+        """Return the body as text, in the encoding the contract declares."""
         return body.decode(contract.encoding, "replace")
 
     @classmethod
     def _load_json(cls, contract: Contract, body: bytes) -> tuple[Any, list[str]]:
+        """Return the parsed body, or the reason it is not JSON."""
         try:
             return json.loads(cls._decode(contract, body)), []
         except json.JSONDecodeError as exc:
@@ -102,6 +104,7 @@ class ContractCheck:
 
     @classmethod
     def _literals(cls, contract: Contract, body: bytes) -> list[str]:
+        """Check `must_contain` and `must_match`, which any kind may declare."""
         errors: list[str] = []
         if not (contract.must_contain or contract.must_match):
             return errors
@@ -124,6 +127,7 @@ class ContractCheck:
 
     @classmethod
     def _csv(cls, contract: Contract, body: bytes) -> list[str]:
+        """Check the columns and the number of rows."""
         errors: list[str] = []
         text = cls._decode(contract, body)
         reader = csv.DictReader(io.StringIO(text))
@@ -140,6 +144,7 @@ class ContractCheck:
 
     @classmethod
     def _json_list(cls, contract: Contract, body: bytes) -> list[str]:
+        """Check the number of items and the keys they carry between them."""
         data, errors = cls._load_json(contract, body)
         if errors:
             return errors
@@ -165,6 +170,7 @@ class ContractCheck:
 
     @classmethod
     def _json_object(cls, contract: Contract, body: bytes) -> list[str]:
+        """Check the top-level keys and how many there are."""
         data, errors = cls._load_json(contract, body)
         if errors:
             return errors
@@ -180,6 +186,7 @@ class ContractCheck:
 
     @classmethod
     def _text(cls, contract: Contract, body: bytes) -> list[str]:
+        """Check the literals, which are all a text body can promise."""
         return cls._literals(contract, body)
 
     @classmethod

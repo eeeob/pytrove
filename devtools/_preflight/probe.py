@@ -69,6 +69,7 @@ class Prober:
     GIT_REFS: ClassVar[str] = "/info/refs?service=git-upload-pack"
 
     def __init__(self, *, timeout: int | None = None) -> None:
+        """Give each request `timeout` seconds, or the default."""
         self.timeout = timeout or self.TIMEOUT
 
     # --- one request ------------------------------------------------------

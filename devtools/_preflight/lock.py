@@ -82,6 +82,7 @@ class Lock:
     WEAK: ClassVar[str] = "W/"
 
     def __init__(self, path: Path) -> None:
+        """Read the lock at `path`."""
         self.path = path
         self.data: dict[str, Any] = self._read()
 
@@ -148,15 +149,19 @@ class Lock:
         return ("", "") if etag.startswith(self.WEAK) else (etag, "")
 
     def fingerprint(self, source_id: str) -> Any:
+        """The value recorded for this id, None when there is none."""
         return self.entry(source_id).get("fingerprint")
 
     def sha256(self, source_id: str) -> str:
+        """The hash recorded for an id that has no fingerprint."""
         return self.entry(source_id).get("sha256", "")
 
     def consecutive(self, source_id: str) -> int:
+        """How many runs in a row have failed on this id."""
         return int(self.entry(source_id).get(self.FAILING, {}).get("consecutive", 0))
 
     def failing_since(self, source_id: str) -> str:
+        """The day that row of failures began, or ""."""
         return self.entry(source_id).get(self.FAILING, {}).get("since", "")
 
     # --- writing ----------------------------------------------------------
@@ -330,6 +335,7 @@ class LastRun:
     CHECKED: ClassVar[str] = "checked"
 
     def __init__(self, path: Path) -> None:
+        """Remember the day in the file at `path`."""
         self.path = path
 
     def read(self) -> date | None:
@@ -367,9 +373,11 @@ class RunState:
     LAST_CHECKED: ClassVar[str] = "last_checked"
 
     def __init__(self, path: Path) -> None:
+        """Keep the state in the file at `path`."""
         self.path = path
 
     def read(self) -> dict[str, Any]:
+        """The state of the last check, empty when there is none to read."""
         try:
             return json.loads(self.path.read_text(encoding="utf-8"))
         except (json.JSONDecodeError, OSError):
@@ -378,6 +386,7 @@ class RunState:
     def write(
         self, *, verdicts: list[Verdict], network: str, pruned: list[str], duration_s: float
     ) -> None:
+        """Record what a check saw, how long it took and what it removed."""
         payload = {
             "state_schema": self.SCHEMA,
             self.LAST_CHECKED: datetime.now(timezone.utc).isoformat(timespec="seconds"),

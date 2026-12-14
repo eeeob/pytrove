@@ -8,26 +8,26 @@ from __future__ import annotations as _annotations
 import re
 from datetime import date
 from pathlib import Path
-from typing import NamedTuple
+from typing import Final, NamedTuple
 
 #: This tool's own directory, and the repository root above it. Derived from
 #: TOOL_DIR rather than counting `.parent` from here, so moving a module
 #: between `src/` and a subpackage of it cannot silently shift every path.
-TOOL_DIR = Path(__file__).resolve().parent.parent
-ROOT = TOOL_DIR.parent.parent
+TOOL_DIR: Final[Path] = Path(__file__).resolve().parent.parent
+ROOT: Final[Path] = TOOL_DIR.parent.parent
 
-OUT_DIR = ROOT / "pytrove" / "data" / "devices"
+OUT_DIR: Final[Path] = ROOT / "pytrove" / "data" / "devices"
 
 #: Every tool keeps its downloads in its own `.cache`, so one tool's cache is
 #: never cleared by another's run and `devtools/*/.cache/` ignores all of them.
-CACHE_DIR = TOOL_DIR / ".cache"
+CACHE_DIR: Final[Path] = TOOL_DIR / ".cache"
 
-USER_AGENT = {"User-Agent": "pytrove-device-data"}
-TODAY = date.today().isoformat()
+USER_AGENT: Final[dict[str, str]] = {"User-Agent": "pytrove-device-data"}
+TODAY: Final[str] = date.today().isoformat()
 
 #: Bumped only when the JSON layout changes; `_SCHEMA` in
 #: `pytrove/device_tools/_internal/catalog.py` must match.
-SCHEMA = 1
+SCHEMA: Final[int] = 1
 
 # ============================= shared helpers =============================
 
@@ -56,4 +56,6 @@ class Share(NamedTuple):
     """One option and its relative popularity, for hand-estimated mixes."""
 
     name: str
+    """The option, as it is reported."""
     weight: int
+    """Its share, relative to the others beside it."""

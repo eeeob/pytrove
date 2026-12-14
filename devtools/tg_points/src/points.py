@@ -7,13 +7,13 @@ import re
 from collections import Counter
 from datetime import date, datetime, timezone
 from pathlib import Path
-from typing import TYPE_CHECKING, Any, ClassVar
+from typing import TYPE_CHECKING, Any, ClassVar, TypeAlias
 
 if TYPE_CHECKING:
     from .cache import Cache
 
 #: One point: a user id and the UTC day its account was registered.
-Point = tuple[int, str]
+Point: TypeAlias = tuple[int, str]
 
 
 class Points:

@@ -56,6 +56,7 @@ class FingerprintValue:
     def of(
         cls, fingerprint: Fingerprint | None, body: bytes, *, encoding: str = DEFAULT_ENCODING
     ) -> Any:
+        """Return the declared value of `body`, or None when it yields none."""
         if fingerprint is None or body is None:
             return None
 
@@ -68,24 +69,29 @@ class FingerprintValue:
 
     @staticmethod
     def _bytes_len(body: bytes, _pattern: str, _encoding: str) -> int:
+        """Return the length of the body."""
         return len(body)
 
     @staticmethod
     def _csv_rows(body: bytes, _pattern: str, encoding: str) -> int:
+        """Count the data rows, without the header."""
         reader = csv.reader(io.StringIO(body.decode(encoding, "replace")))
         next(reader, None)  # the header
         return sum(1 for _ in reader)
 
     @staticmethod
     def _json_len(body: bytes, _pattern: str, encoding: str) -> int:
+        """Count the top-level entries."""
         return len(json.loads(body.decode(encoding, "replace")))
 
     @staticmethod
     def _regex_count(body: bytes, pattern: str, encoding: str) -> int | None:
+        """Count the matches; none at all is no value."""
         return len(re.findall(pattern, body.decode(encoding, "replace"), re.M)) or None
 
     @staticmethod
     def _regex_max_int(body: bytes, pattern: str, encoding: str) -> int | None:
+        """Return the largest number the first group captures."""
         found = re.findall(pattern, body.decode(encoding, "replace"), re.M)
         numbers = [
             int(m if isinstance(m, str) else m[0])

@@ -64,6 +64,7 @@ class RegistryError(SystemExit):
 
 
 def _require(table: dict[str, Any], key: str, where: str) -> Any:
+    """Return a key that has to be there."""
     if key not in table:
         msg = f"{where}: missing required key {key!r}"
         raise RegistryError(msg)
@@ -71,6 +72,7 @@ def _require(table: dict[str, Any], key: str, where: str) -> Any:
 
 
 def _reject_unknown(table: dict[str, Any], known: frozenset[str], where: str) -> None:
+    """Refuse a key nothing reads."""
     unknown = sorted(set(table) - known)
     if unknown:
         msg = f"{where}: unknown key(s) {unknown}"
@@ -78,6 +80,7 @@ def _reject_unknown(table: dict[str, Any], known: frozenset[str], where: str) ->
 
 
 def _text(table: dict[str, Any], key: str, where: str, default: str = "") -> str:
+    """Return a string value, or `default` when the key is absent."""
     value = table.get(key, default)
     if not isinstance(value, str):
         msg = f"{where}: {key} must be a string, not {value!r}"
@@ -86,6 +89,7 @@ def _text(table: dict[str, Any], key: str, where: str, default: str = "") -> str
 
 
 def _count(table: dict[str, Any], key: str, where: str) -> int:
+    """Return a whole number, 0 when the key is absent."""
     value = table.get(key, 0)
     # `bool` is an `int`; `true` is not a count.
     if not isinstance(value, int) or isinstance(value, bool) or value < 0:
@@ -95,6 +99,7 @@ def _count(table: dict[str, Any], key: str, where: str) -> int:
 
 
 def _tuple(table: dict[str, Any], key: str, where: str) -> tuple[str, ...]:
+    """Return a list of strings, empty when the key is absent."""
     value = table.get(key, [])
     # A bare string is the likely slip, and dropping it would leave a contract
     # that asserts nothing.
@@ -105,6 +110,7 @@ def _tuple(table: dict[str, Any], key: str, where: str) -> tuple[str, ...]:
 
 
 def _block(table: dict[str, Any], key: str, where: str) -> dict[str, Any] | None:
+    """Return a nested table, None when the key is absent."""
     value = table.get(key)
     if value is not None and not isinstance(value, dict):
         msg = f"{where}: {key} must be a table, not {value!r}"
@@ -113,6 +119,7 @@ def _block(table: dict[str, Any], key: str, where: str) -> dict[str, Any] | None
 
 
 def _tables(data: dict[str, Any], key: str, path: Path) -> list[dict[str, Any]]:
+    """Return an array of tables, empty when the key is absent."""
     value = data.get(key, [])
     if not isinstance(value, list) or not all(isinstance(item, dict) for item in value):
         msg = f"{path}: {key} must be written as [[{key}]]"
@@ -121,6 +128,7 @@ def _tables(data: dict[str, Any], key: str, path: Path) -> list[dict[str, Any]]:
 
 
 def _regex(table: dict[str, Any], key: str, where: str) -> str:
+    """Return a pattern that compiles, "" when the key is absent."""
     pattern = _text(table, key, where)
     try:
         re.compile(pattern)
@@ -141,6 +149,7 @@ def _member(enum: type[_E], value: Any, key: str, where: str) -> _E:
 
 
 def _toml(path: Path) -> dict[str, Any]:
+    """Parse one declaration file."""
     try:
         return tomllib.loads(path.read_text(encoding="utf-8"))
     except (tomllib.TOMLDecodeError, UnicodeDecodeError) as exc:
@@ -149,6 +158,7 @@ def _toml(path: Path) -> dict[str, Any]:
 
 
 def _only_tables(data: dict[str, Any], known: frozenset[str], path: Path) -> None:
+    """Refuse a top-level table nothing reads."""
     unknown = sorted(set(data) - known)
     if unknown:
         msg = f"{path}: unknown top-level table(s) {unknown}"
@@ -156,6 +166,7 @@ def _only_tables(data: dict[str, Any], known: frozenset[str], path: Path) -> Non
 
 
 def _duplicates(ids: list[str]) -> list[str]:
+    """Return the ids that appear more than once."""
     return sorted({i for i in ids if ids.count(i) > 1})
 
 
@@ -180,6 +191,7 @@ FINGERPRINT_KEYS: Final[frozenset[str]] = frozenset({"kind", "pattern"})
 
 
 def _contract(table: dict[str, Any] | None, where: str) -> Contract | None:
+    """Parse a `[source.contract]` block."""
     if table is None:
         return None
     _reject_unknown(table, CONTRACT_KEYS, where)
@@ -199,6 +211,7 @@ def _contract(table: dict[str, Any] | None, where: str) -> Contract | None:
 
 
 def _fingerprint(table: dict[str, Any], where: str) -> Fingerprint:
+    """Parse a fingerprint block."""
     _reject_unknown(table, FINGERPRINT_KEYS, where)
 
     kind = _member(FingerprintKind, _require(table, "kind", where), "fingerprint kind", where)
@@ -245,6 +258,7 @@ DERIVED_KEYS: Final[frozenset[str]] = frozenset(
 
 
 def _source(table: dict[str, Any], index: int) -> Source:
+    """Parse one `[[source]]`."""
     where = f"[[source]] #{index} ({table.get('id', '?')})"
     _reject_unknown(table, SOURCE_KEYS, where)
     _require(table, "id", where)
@@ -291,6 +305,7 @@ def _source(table: dict[str, Any], index: int) -> Source:
 
 
 def _derived(table: dict[str, Any], index: int, source_ids: set[str]) -> Derived:
+    """Parse one `[[derived]]`, whose inputs are among `source_ids`."""
     where = f"[[derived]] #{index} ({table.get('id', '?')})"
     _reject_unknown(table, DERIVED_KEYS, where)
     for key in ("id", "cache"):
@@ -335,6 +350,7 @@ CITATION_KEYS: Final[frozenset[str]] = frozenset(
 
 
 def _citation(table: dict[str, Any], index: int) -> Citation:
+    """Parse one `[[citation]]`."""
     where = f"[[citation]] #{index} ({table.get('id', '?')})"
     _reject_unknown(table, CITATION_KEYS, where)
 
@@ -360,6 +376,7 @@ def _citation(table: dict[str, Any], index: int) -> Citation:
 
 
 def _citations(tool: str) -> tuple[Citation, ...]:
+    """Parse a tool's ported rules; a tool may have none."""
     path = Layout.citations_path(tool)
     if not path.is_file():
         return ()
@@ -385,6 +402,7 @@ WATCH_KEYS: Final[frozenset[str]] = frozenset(
 
 
 def _watch(table: dict[str, Any], index: int) -> Watch:
+    """Parse one `[[watch]]`."""
     where = f"[[watch]] #{index} ({table.get('id', '?')})"
     _reject_unknown(table, WATCH_KEYS, where)
 
@@ -411,6 +429,7 @@ def _watch(table: dict[str, Any], index: int) -> Watch:
 
 
 def _watches(tool: str) -> tuple[Watch, ...]:
+    """Parse a tool's watched values; a tool may have none."""
     path = Layout.config_path(tool)
     if not path.is_file():
         return ()

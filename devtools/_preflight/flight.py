@@ -41,6 +41,7 @@ class Preflight:
     """One tool's check and clean, in the order that keeps them meaningful."""
 
     def __init__(self, tool: str, *, dry_run: bool = False) -> None:
+        """Load the declarations, the lock and the run files of `tool`."""
         self.tool = tool
         self.dry_run = dry_run
         self.registry: Registry = load(tool)
@@ -64,6 +65,7 @@ class Preflight:
     # --- step 1 -----------------------------------------------------------
 
     def check(self) -> Report:
+        """Ask every upstream how it is, and change nothing."""
         return Checker(self.registry, self.lock).run()
 
     # --- step 2 -----------------------------------------------------------

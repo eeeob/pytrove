@@ -45,6 +45,7 @@ class Dispatcher:
 
     @classmethod
     def usage(cls) -> str:
+        """Return the help text, with the tools there are."""
         tools = ", ".join(Layout.tools()) or "(none)"
         return (
             f"usage: {cls.PROG} <tool> [{cls.NO_PREFLIGHT}] [{cls.ALLOW_FLAKY}] "
@@ -63,6 +64,7 @@ class Dispatcher:
 
     @classmethod
     def main(cls, argv: Sequence[str] | None = None) -> int:
+        """Check, clean and run the tool named first in `argv`; return its exit code."""
         argv = list(sys.argv[1:] if argv is None else argv)
 
         if not argv or argv[0] in cls.HELP:

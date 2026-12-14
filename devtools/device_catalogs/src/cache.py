@@ -150,6 +150,7 @@ class Cache:
         """
 
         def drop_readonly(func: Callable[[str], object], path: str, _exc: object) -> None:
+            """Make `path` writable and try again."""
             os.chmod(path, stat.S_IWRITE)
             func(path)
 
