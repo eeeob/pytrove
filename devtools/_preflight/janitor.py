@@ -45,12 +45,14 @@ class Janitor:
     DAY: ClassVar[float] = 86400.0
 
     def __init__(self, registry: Registry, *, dry_run: bool = False) -> None:
+        """Clean the cache `registry` declares; `dry_run` only says what would go."""
         self.registry = registry
         self.dry_run = dry_run
 
     # --- the two verbs ----------------------------------------------------
 
     def _delete(self, path: Path) -> None:
+        """Delete a file or a directory, if it is there."""
         if self.dry_run or not path.exists():
             return
         if path.is_dir():
@@ -85,6 +87,7 @@ class Janitor:
     # --- age --------------------------------------------------------------
 
     def _age_days(self, path: Path) -> float:
+        """Return the days since `path` was written, 0 when it is not there."""
         try:
             return (time.time() - path.stat().st_mtime) / self.DAY
         except OSError:
@@ -110,6 +113,7 @@ class Janitor:
     # --- policies ---------------------------------------------------------
 
     def _apply(self, cache: str, policy: Policy, reason: str) -> Action:
+        """Do to one cache file what its policy says, and say why."""
         path = self.registry.cache_dir / cache
         if not path.exists():
             return Action(Verb.KEPT, cache, "not cached yet")

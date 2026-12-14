@@ -80,42 +80,52 @@ class Layout:
 
     @classmethod
     def tool_dir(cls, tool: str) -> Path:
+        """The tool's own directory."""
         return cls.TOOLS_DIR / tool
 
     @classmethod
     def registry_path(cls, tool: str) -> Path:
+        """Where the tool declares its sources."""
         return cls.tool_dir(tool) / cls.SOURCES / cls.REGISTRY_FILE
 
     @classmethod
     def lock_path(cls, tool: str) -> Path:
+        """Where the tool's tracked lock is."""
         return cls.tool_dir(tool) / cls.SOURCES / cls.LOCK_FILE
 
     @classmethod
     def last_run_path(cls, tool: str) -> Path:
+        """Where the day of the tool's last check is."""
         return cls.tool_dir(tool) / cls.SOURCES / cls.LAST_RUN_FILE
 
     @classmethod
     def schedule_path(cls, tool: str) -> Path:
+        """Where the tool declares its cadence."""
         return cls.tool_dir(tool) / cls.SCHEDULE / cls.SCHEDULE_FILE
 
     @classmethod
     def citations_path(cls, tool: str) -> Path:
+        """Where the tool declares the rules it ported."""
         return cls.tool_dir(tool) / cls.PORTED / cls.CITATIONS_FILE
 
     @classmethod
     def config_path(cls, tool: str) -> Path:
+        """Where the tool declares the values it watches."""
         return cls.tool_dir(tool) / cls.CONFIG / cls.CONFIG_FILE
 
     @classmethod
     def docs_path(cls, tool: str) -> Path:
+        """Where the tool's guide is."""
         return cls.tool_dir(tool) / cls.DOCS / cls.DOCS_FILE
 
     @classmethod
     def cache_dir(cls, tool: str) -> Path:
+        """Where the tool keeps its downloads."""
         return cls.tool_dir(tool) / cls.CACHE
 
     @classmethod
     def state_path(cls, tool: str) -> Path:
+        """Where the state of this machine's last check is."""
         return cls.cache_dir(tool) / cls.STATE_FILE
 
     @classmethod

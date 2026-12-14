@@ -34,6 +34,7 @@ else:  # pragma: no cover
         """
 
         def _generate_next_value_(name: str, *_: object) -> str:
+            """Name a member declared with `auto()` after itself, in lower case."""
             return name.lower()
 
         __str__ = str.__str__
@@ -55,11 +56,17 @@ class State(StrEnum):
     """
 
     NEW = "new"
+    """Seen for the first time; there is nothing to compare it to."""
     OK = "ok"
+    """Answered, and is what it was."""
     CHANGED = "changed"
+    """Answered, valid, and moved since it was last recorded."""
     FLAKY = "flaky"
+    """Could not be reached this once."""
     CONTRACT_BROKEN = "contract_broken"
+    """Answered in a shape the tool cannot read."""
     GONE = "gone"
+    """Answered that it is not there any more."""
 
     @property
     def is_fatal(self) -> bool:
@@ -111,25 +118,31 @@ class Policy(StrEnum):
     identity and the tie-break.
     """
 
-    #: Drop it; the next build refetches.
     DELETE = "delete"
-    #: Rename it aside for the tool to merge on its next harvest.
+    """Drop it; the next build refetches."""
     MERGE = "merge"
-    #: Never remove automatically -- too expensive to rebuild.
+    """Rename it aside for the tool to merge on its next harvest."""
     KEEP = "keep"
-    #: Say so, touch nothing.
+    """Never remove automatically -- too expensive to rebuild."""
     WARN = "warn"
+    """Say so, touch nothing."""
 
 
 class Verb(StrEnum):
     """What the janitor reports having done, or what it would do."""
 
     DELETED = "deleted"
+    """The file was removed."""
     RENAMED = "renamed"
+    """The file was set aside for the tool to merge."""
     KEPT = "kept"
+    """The file is stale and stays."""
     WARNED = "warned"
+    """The file is stale and its policy only says so."""
     ORPHAN = "orphan"
+    """Nothing declares the file; it stays."""
     SCRATCH = "scratch"
+    """A leftover of an interrupted run was removed."""
 
     @property
     def removes(self) -> bool:
@@ -152,21 +165,32 @@ class ContractKind(StrEnum):
     """
 
     CSV = "csv"
+    """A table with a header row."""
     JSON_LIST = "json_list"
+    """A JSON array."""
     JSON_OBJECT = "json_object"
+    """A JSON object."""
     TEXT = "text"
+    """Anything else, judged by the literals in it."""
     GIT_REFS = "git_refs"
+    """What a git remote advertises."""
 
 
 class FingerprintKind(StrEnum):
     """How a body is reduced to the one value worth comparing between runs."""
 
     BYTES_LEN = "bytes_len"
+    """The size of the body."""
     CSV_ROWS = "csv_rows"
+    """The number of data rows."""
     JSON_LEN = "json_len"
+    """The number of top-level entries."""
     REGEX_COUNT = "regex_count"
+    """The number of matches of the pattern."""
     REGEX_MAX_INT = "regex_max_int"
+    """The largest number the pattern captures."""
     GIT_HEAD = "git_head"
+    """The commit a git remote's HEAD is at."""
 
     @property
     def needs_pattern(self) -> bool:
@@ -195,7 +219,9 @@ class Health(StrEnum):
     """
 
     OK = "ok"
+    """Failures are the sources' own."""
     DEGRADED = "degraded"
+    """So many failed that the network is to blame."""
 
 
 # ============================== what the caller learns ==============================
@@ -209,18 +235,19 @@ class Exit(IntEnum):
     """
 
     OK = 0
-    #: A source is gone, reshaped, or has failed every run for long enough to
-    #: be believed. Needs a human.
+    """Nothing moved."""
     DEAD = 1
-    #: Sources are healthy but something moved; a rebuild is worthwhile. Not 2:
-    #: argparse and `uv run` both exit 2 on a run that never started, and the
-    #: workflow would read that as good news.
+    """A source is gone, reshaped, or has failed every run for long enough to
+    be believed. Needs a human."""
     CHANGED = 10
-    #: Could not be reached this once. Not an accusation; retry, or
-    #: --allow-flaky, which is what a scheduled run passes.
+    """Sources are healthy but something moved; a rebuild is worthwhile. Not 2:
+    argparse and `uv run` both exit 2 on a run that never started, and the
+    workflow would read that as good news."""
     UNREACHABLE = 3
-    #: A declaration file itself is malformed.
+    """Could not be reached this once. Not an accusation; retry, or
+    --allow-flaky, which is what a scheduled run passes."""
     REGISTRY = 4
+    """A declaration file itself is malformed."""
 
     @classmethod
     def worse(cls, a: int, b: int) -> int:

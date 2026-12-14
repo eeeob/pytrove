@@ -29,15 +29,23 @@ class Catalog:
     """
 
     platform: str
+    """The platform, which names the file."""
     versions: list[dict[str, Any]]
+    """Every system version a device may report."""
     devices: list[dict[str, Any]]
+    """Every device, with the versions it runs."""
 
     model_format: str = ""
+    """How the client builds its model string."""
     version_format: str = ""
+    """How the client builds its version string."""
     sources: list[str] = field(default_factory=list)
+    """Where the data came from."""
     notes: list[str] = field(default_factory=list)
+    """What a reader of the file should know."""
 
     os: dict[str, dict[str, Any]] | None = None
+    """The four above per OS, for a platform with several."""
 
     def write(self, out_dir: Path = OUT_DIR) -> Path:
         """Write this catalog as JSON under `out_dir` and return its path."""

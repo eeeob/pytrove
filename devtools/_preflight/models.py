@@ -34,21 +34,31 @@ class Contract:
     """
 
     kind: ContractKind
+    """What the body is, and so which of the checks below apply."""
     encoding: str = "utf-8"
+    """How to decode the body."""
 
     #: kind = csv
     must_have_columns: tuple[str, ...] = ()
+    """Columns the header must name."""
     min_rows: int = 0
+    """Fewest data rows."""
 
     #: kind = json_list / json_object
     min_items: int = 0
+    """Fewest top-level entries."""
     item_keys: tuple[str, ...] = ()
+    """Keys that must each be on at least one item of a list."""
     object_keys: tuple[str, ...] = ()
+    """Keys an object must have at its top level."""
 
     #: kind = text -- and usable alongside any other kind.
     must_contain: tuple[str, ...] = ()
+    """Literals that must appear."""
     must_match: str = ""
+    """A regex that must match."""
     min_matches: int = 0
+    """How often it must match; at least once."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -64,7 +74,9 @@ class Fingerprint:
     """
 
     kind: FingerprintKind
+    """How the body is reduced."""
     pattern: str = ""
+    """The regex, for the kinds that need one."""
 
 
 # ============================== the declarations ==============================
@@ -87,24 +99,32 @@ class Source:
     """
 
     id: str
+    """The stable name the lock is keyed by."""
     url: str = ""
+    """What is fetched whole and cached."""
     probe_url: str = ""
+    """One request that stands for a source with no single body."""
     cache: str = ""
+    """The file the tool reads, under `.cache/`."""
     on_change: Policy = Policy.DELETE
+    """What happens to that file when the source moves."""
 
     contract: Contract | None = None
+    """What the body must still look like."""
     fingerprint: Fingerprint | None = None
+    """The value that says whether it moved; its hash when there is none."""
 
-    #: The tool builds without it, so its failure is reported and never gates.
     optional: bool = False
+    """The tool builds without it, so its failure is reported and never gates."""
 
-    #: Where in the tool this source is read, named precisely enough that a
-    #: developer told to remove it knows every place to look.
     consumed_by: str = ""
-    #: What the tool loses if this source is deleted. The failure report
-    #: prints it, because a dead source means a code change, not a retry.
+    """Where in the tool this source is read, named precisely enough that a
+    developer told to remove it knows every place to look."""
     on_removal: str = ""
+    """What the tool loses if this source is deleted. The failure report
+    prints it, because a dead source means a code change, not a retry."""
     notes: str = ""
+    """Anything else worth knowing about the source."""
 
     @property
     def target(self) -> str:
@@ -113,6 +133,7 @@ class Source:
 
     @property
     def is_cached(self) -> bool:
+        """Whether the tool keeps the whole body of this source in its cache."""
         return bool(self.url and self.cache)
 
     @property
@@ -150,18 +171,25 @@ class Derived:
     """
 
     id: str
+    """The name a report uses."""
     cache: str
+    """The file the tool writes, under `.cache/`."""
     derives_from: tuple[str, ...] = ()
+    """The sources it is built from."""
     on_change: Policy = Policy.DELETE
+    """What happens to the file when one of them moves, or it grows old."""
 
-    #: Rebuild once the file itself is older than this, whatever upstream did.
     max_age_days: int = 0
-    #: For `merge` only: drop records not seen in this many days.
+    """Rebuild once the file itself is older than this, whatever upstream did."""
     record_max_age_days: int = 0
+    """For `merge` only: drop records not seen in this many days."""
 
     cost: str = ""
+    """What rebuilding it takes, which is the argument for the policy."""
     consumed_by: str = ""
+    """Where in the tool it is written and read."""
     notes: str = ""
+    """Anything else worth knowing about the file."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -188,15 +216,18 @@ class Citation:
     """
 
     id: str
+    """The stable name the lock is keyed by."""
     url: str
-    #: Exact substrings the port depends on. All must be present.
+    """The file the rule was read in."""
     anchors: tuple[str, ...] = ()
-    #: Where the rule was reimplemented, named precisely enough that whoever
-    #: reads the failure knows which code to re-verify against the file.
+    """Exact substrings the port depends on. All must be present."""
     ported_to: str = ""
-    #: What the port would get wrong if the rule moved and nobody noticed.
+    """Where the rule was reimplemented, named precisely enough that whoever
+    reads the failure knows which code to re-verify against the file."""
     on_drift: str = ""
+    """What the port would get wrong if the rule moved and nobody noticed."""
     notes: str = ""
+    """Anything else worth knowing about the rule."""
 
     def as_source(self) -> Source:
         """The citation as something the checker already knows how to probe.
@@ -239,16 +270,19 @@ class Watch:
     """
 
     id: str
+    """The stable name a report uses."""
     url: str
-    #: What the decision in the code currently reflects.
+    """The page that still knows the number."""
     value: Any
-    #: How to read the comparable number out of the body.
+    """What the decision in the code currently reflects."""
     fingerprint: Fingerprint
-    #: Where the decision lives, named precisely enough to go and change it.
+    """How to read the comparable number out of the body."""
     used_by: str
-    #: Why this is hand-kept rather than fetched, and what to do when it moves.
+    """Where the decision lives, named precisely enough to go and change it."""
     decision: str = ""
+    """Why this is hand-kept rather than fetched, and what to do when it moves."""
     notes: str = ""
+    """Anything else worth knowing about the value."""
 
     def as_source(self) -> Source:
         """The watch as something `Prober` already knows how to request.
@@ -269,8 +303,11 @@ class Schedule:
     """
 
     tool: str
+    """The tool's directory name."""
     every_days: int
+    """Days between two checks; at least 1."""
     notes: str = ""
+    """Why that many."""
 
     def due(self, checked: date | None, today: date) -> bool:
         """Tell whether the tool should be checked today.
@@ -308,25 +345,35 @@ class Registry:
     """
 
     tool: str
+    """The tool's directory name."""
     tool_dir: Path
+    """Where the tool is."""
     cache_dir: Path
-    #: Directories inside the cache that must never survive a run (a half
-    #: finished clone, an extraction). The janitor removes them unasked.
+    """Where its downloads are."""
     scratch: tuple[str, ...] = ()
+    """Directories inside the cache that must never survive a run (a half
+    finished clone, an extraction). The janitor removes them unasked."""
     sources: tuple[Source, ...] = ()
+    """What it fetches."""
     derived: tuple[Derived, ...] = ()
+    """What it builds from those and keeps."""
     citations: tuple[Citation, ...] = ()
+    """The rules it reimplements."""
     watches: tuple[Watch, ...] = ()
+    """The values it decided by hand."""
 
     # --- lookups ----------------------------------------------------------
 
     def source(self, source_id: str) -> Source | None:
+        """The source with this id, if it is one."""
         return next((s for s in self.sources if s.id == source_id), None)
 
     def citation(self, source_id: str) -> Citation | None:
+        """The ported rule with this id, if it is one."""
         return next((c for c in self.citations if c.id == source_id), None)
 
     def watch(self, source_id: str) -> Watch | None:
+        """The watched value with this id, if it is one."""
         return next((w for w in self.watches if w.id == source_id), None)
 
     # --- derived views ----------------------------------------------------
@@ -368,45 +415,61 @@ class Verdict:
     """What one source's check concluded, and everything a report needs."""
 
     source_id: str
+    """The id of what was checked."""
     state: State
+    """What was concluded."""
     #: Fingerprint values, previous and current, for "156 -> 157" in a report.
     was: Any = None
+    """The fingerprint recorded before, for "156 -> 157" in a report."""
     now: Any = None
+    """The fingerprint of this answer."""
     http_status: int | None = None
+    """The status of the last attempt, None when there was no answer."""
     error: str = ""
-    #: How many consecutive runs have now failed on this source.
+    """What went wrong, in a few words."""
     consecutive: int = 0
-    #: The day the lock records this run of failures as starting, empty on a
-    #: first failure. The count is in runs, and a run by hand counts as much
-    #: as a scheduled one, so only this date says how long it has really been.
+    """How many consecutive runs have now failed on this source."""
     failing_since: str = ""
+    """The day the lock records this run of failures as starting, empty on a
+    first failure. The count is in runs, and a run by hand counts as much
+    as a scheduled one, so only this date says how long it has really been."""
     attempts: int = 1
+    """How many requests it took."""
     elapsed_ms: int = 0
-    #: The body, kept only long enough for the janitor and the lock writer.
+    """How long they took together."""
     body: bytes | None = field(default=None, compare=False, repr=False)
+    """The body, kept only long enough for the janitor and the lock writer."""
     sha256: str = ""
+    """The hash of the body."""
     bytes_len: int = 0
+    """The size of the body."""
     etag: str = ""
+    """The validator the server sent, for a conditional request next time."""
     last_modified: str = ""
+    """When the server says the body last moved; recorded, never sent back."""
     contract_errors: tuple[str, ...] = ()
-    #: The digest of the declaration -- contract and fingerprint -- this
-    #: verdict was produced under, so the lock can notice one that changed.
+    """Every way the body broke its contract."""
     declaration: str = ""
-    #: The day the lock already records this source as having moved, if any.
-    #: Carried so the janitor can tell a cached body that predates a change
-    #: somebody else recorded -- see `Janitor._overtaken`.
+    """The digest of the declaration -- contract and fingerprint -- this
+    verdict was produced under, so the lock can notice one that changed."""
     recorded_change: str = ""
+    """The day the lock already records this source as having moved, if any.
+    Carried so the janitor can tell a cached body that predates a change
+    somebody else recorded -- see `Janitor._overtaken`."""
 
     @property
     def is_fatal(self) -> bool:
+        """Whether the source is dead or reshaped."""
         return self.state.is_fatal
 
     @property
     def is_transient(self) -> bool:
+        """Whether the source could not be reached this once."""
         return self.state.is_transient
 
     @property
     def is_clear(self) -> bool:
+        """Whether the source answered and is what it claims to be."""
         return self.state.is_clear
 
 
@@ -415,16 +478,20 @@ class Report:
     """Everything one check run concluded."""
 
     tool: str
+    """The tool that was checked."""
     verdicts: tuple[Verdict, ...]
+    """One per source, ported rule and watched value."""
     network: Health
+    """Whether the failures are the sources' own."""
     first_run: bool
-    #: Ids that are watched values rather than things the tool reads. A watch
-    #: never gates a build -- the generator never requests these URLs -- so a
-    #: page that moved is news and not an obstacle. It is still reported, and
-    #: it still escalates if it stays broken.
+    """Whether there was no lock to compare against."""
     watched: frozenset[str] = frozenset()
-    #: Ids of the sources declared `optional`, which gate nothing either.
+    """Ids that are watched values rather than things the tool reads. A watch
+    never gates a build -- the generator never requests these URLs -- so a
+    page that moved is news and not an obstacle. It is still reported, and
+    it still escalates if it stays broken."""
     optional: frozenset[str] = frozenset()
+    """Ids of the sources declared `optional`, which gate nothing either."""
 
     #: Consecutive failing runs before a source is called dead rather than
     #: unlucky. At a weekly cadence that is three weeks, long enough that no
@@ -446,10 +513,12 @@ class Report:
 
     @property
     def transient(self) -> tuple[Verdict, ...]:
+        """Sources that could not be reached, and may be fine."""
         return tuple(v for v in self.gating if v.is_transient)
 
     @property
     def changed(self) -> tuple[Verdict, ...]:
+        """Everything that moved since it was last recorded."""
         return tuple(v for v in self.verdicts if v.state is State.CHANGED)
 
     @property
@@ -527,10 +596,15 @@ class Action:
     """One thing the janitor did, or would do."""
 
     verb: Verb
+    """What was done."""
     cache: str
+    """The file it was done to."""
     reason: str
+    """Why."""
     target: str = ""
+    """The new name of a file that was set aside."""
 
     def __str__(self) -> str:
+        """One line of the report: the verb, the file and the reason."""
         arrow = f" -> {self.target}" if self.target else ""
         return f"{self.verb:<8} {self.cache}{arrow}  ({self.reason})"

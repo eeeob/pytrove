@@ -4,16 +4,16 @@ from __future__ import annotations as _annotations
 
 import ast
 from datetime import date
-from typing import TYPE_CHECKING, ClassVar
+from typing import TYPE_CHECKING, ClassVar, TypeAlias
 
 if TYPE_CHECKING:
     from .points import Point, Points
 
 #: One block: its lowest id, the id it stops before, and the UTC day it opened.
-Block = tuple[int, int, str]
+Block: TypeAlias = tuple[int, int, str]
 
 #: One of ssleg's pools: the first and the last day its ids were handed out.
-Pool = tuple[str, str]
+Pool: TypeAlias = tuple[str, str]
 
 
 class Blocks:

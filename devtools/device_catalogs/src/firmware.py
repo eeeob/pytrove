@@ -330,6 +330,7 @@ class FirmwareHarvest:
         """Apply `read` to every item and join the results; raise when too many are lost."""
 
         def attempt(item: _In) -> list[_Out] | None:
+            """Read one item, or None when the host does not let it be read."""
             try:
                 return read(item)
             except (OSError, HTTPException):

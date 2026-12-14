@@ -46,6 +46,7 @@ class Checker:
     DEGRADED_AT_LEAST: ClassVar[int] = 4
 
     def __init__(self, registry: Registry, lock: Lock, *, prober: Prober | None = None) -> None:
+        """Compare `registry` against `lock`, reaching out through `prober`."""
         self.registry = registry
         self.lock = lock
         self.prober = prober or Prober()
@@ -53,6 +54,7 @@ class Checker:
     # --- one source -------------------------------------------------------
 
     def check_one(self, source: Source) -> Verdict:
+        """Probe one source or ported rule and compare it to what the lock remembers."""
         digest = source.digest
 
         # A conditional request is an optimisation that assumes the previous
@@ -148,6 +150,7 @@ class Checker:
 
     @staticmethod
     def _replace(verdict: Verdict, **changes: Any) -> Verdict:
+        """Return `verdict` with `changes` applied."""
         return replace(verdict, **changes)
 
     # --- a hand-kept value ------------------------------------------------
@@ -191,6 +194,7 @@ class Checker:
         return Health.DEGRADED if degraded else Health.OK
 
     def run(self) -> Report:
+        """Check everything the registry declares and judge the run as a whole."""
         verdicts = [self.check_one(probe) for probe in self.registry.probes]
         verdicts += [self.check_watch(w) for w in self.registry.watches]
         network = self.network(verdicts)

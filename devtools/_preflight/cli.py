@@ -37,6 +37,7 @@ class Cli:
 
     @classmethod
     def parser(cls) -> argparse.ArgumentParser:
+        """Build the argument parser."""
         parser = argparse.ArgumentParser(
             prog=cls.PROG, description="Check a tool's sources and clean its stale cache."
         )
@@ -124,6 +125,7 @@ class Cli:
 
     @classmethod
     def main(cls, argv: Sequence[str] | None = None) -> int:
+        """Run the tools the command line names and return the worst exit code."""
         args = cls.parser().parse_args(argv)
 
         if args.list:
@@ -162,4 +164,5 @@ class Cli:
 
 
 def main(argv: Sequence[str] | None = None) -> int:
+    """Run the command line and return the exit code."""
     return Cli.main(argv)

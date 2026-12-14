@@ -51,6 +51,7 @@ class TextReport:
 
     @classmethod
     def table(cls, report: Report, only: set[str] | None = None) -> list[str]:
+        """One row per verdict, worst first, of the ids in `only`."""
         shown = [v for v in report.sorted_verdicts() if only is None or v.source_id in only]
         # Widened to the longest id present rather than fixed: a ported rule's
         # id is longer than a feed's, and a column that only usually lines up
@@ -66,6 +67,7 @@ class TextReport:
 
     @classmethod
     def detail(cls, verdict: Verdict) -> str:
+        """What happened to one source, in a few words."""
         if verdict.state is State.CHANGED:
             if verdict.now is not None:
                 return f"{verdict.was} -> {verdict.now}"
@@ -133,6 +135,7 @@ class TextReport:
 
     @classmethod
     def transient(cls, report: Report, *, allow_flaky: bool = False) -> list[str]:
+        """The verdict on a run that some sources did not answer."""
         # The heading is the verdict, so it has to match what happens next:
         # under --allow-flaky the build goes on, and "stopped" above a build
         # that then runs is a report contradicting its own run.
@@ -176,6 +179,7 @@ class TextReport:
         dry_run: bool = False,
         allow_flaky: bool = False,
     ) -> str:
+        """The whole report, as printed."""
         lines: list[str] = []
 
         if report.first_run:
@@ -361,6 +365,7 @@ class JsonReport:
         schedule: Schedule | None = None,
         allow_flaky: bool = False,
     ) -> dict[str, Any]:
+        """The whole report, as one JSON object."""
         return {
             "report_schema": cls.SCHEMA,
             "tool": report.tool,
@@ -404,6 +409,7 @@ class JsonReport:
 
     @staticmethod
     def _declared(registry: Registry, source_id: str) -> dict[str, Any]:
+        """What the registry says of a source, for a reader without it."""
         source = registry.source(source_id)
         if source is None:
             return {}

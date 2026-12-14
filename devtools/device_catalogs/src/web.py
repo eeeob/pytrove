@@ -57,21 +57,22 @@ class WebPlatform(NamedTuple):
     """
 
     key: str
-    #: Group label, so a share can be given to "Chrome on Windows".
+    """The name `COMBINATIONS` refers to it by."""
     label: str
-    #: GetUnifiedPlatform() in user_agent_utils.cc.
+    """Group label, so a share can be given to "Chrome on Windows"."""
     chromium: str
-    #: nsHttpHandler mPlatform. Empty on Windows: UA_SPARE_PLATFORM is defined
-    #: only under XP_WIN, and BuildUserAgent then omits the token entirely.
+    """`GetUnifiedPlatform()` in user_agent_utils.cc."""
     firefox_platform: str
-    #: nsHttpHandler mOscpu.
+    """`mPlatform` in nsHttpHandler.cpp. Empty on Windows: `UA_SPARE_PLATFORM` is defined
+    only under `XP_WIN`, and `BuildUserAgent` then omits the token entirely."""
     firefox_oscpu: str
-    #: NavigatorBase::platform(), which is what system_version carries.
+    """`mOscpu` in nsHttpHandler.cpp."""
     navigator: str
-    #: Path segment in Google's version history API.
+    """`NavigatorBase::platform()`, which is what `system_version` carries."""
     chrome_slug: str
-    #: "Platform" value in Microsoft's Edge update feed.
+    """Path segment in Google's version history API."""
     edge_platform: str
+    """The `Platform` value in Microsoft's Edge update feed."""
 
 
 class WebBuilder(Builder):

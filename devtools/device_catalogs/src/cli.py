@@ -3,7 +3,7 @@
 from __future__ import annotations as _annotations
 
 import argparse
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Final
 
 from .android import AndroidBuilder
 from .cache import Cache
@@ -15,7 +15,7 @@ if TYPE_CHECKING:
     from .builder import Builder
 
 #: `--only` name -> the step. The order is the order a full run writes in.
-BUILDERS: dict[str, type[Builder]] = {
+BUILDERS: Final[dict[str, type[Builder]]] = {
     builder.key: builder for builder in (IOSBuilder, AndroidBuilder, DesktopBuilder, WebBuilder)
 }
 

@@ -26,8 +26,11 @@ class ApiLevel(NamedTuple):
     """One Android API level, from source.android.com."""
 
     api: int
+    """The SDK level."""
     android: str
+    """The Android version people know it by."""
     released: str
+    """The day it was released."""
 
 
 class AndroidBuilder(Builder):
