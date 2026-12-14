@@ -19,7 +19,6 @@ looking for the file.
 
 from __future__ import annotations as _annotations
 
-import json
 from typing import TYPE_CHECKING, Any, ClassVar
 
 from .enums import STATE_ORDER, Health, State
@@ -182,7 +181,7 @@ class TextReport:
         if report.first_run:
             lines += [
                 (
-                    f"baseline recorded for {report.tool}: "
+                    f"{'no baseline' if dry_run else 'baseline recorded'} for {report.tool}: "
                     f"{len(report.verdicts)} source(s), nothing to compare against yet."
                 ),
                 "",
@@ -250,7 +249,7 @@ class TextReport:
                 f"PREFLIGHT FAILED -- {report.tool}",
                 "",
                 "  a dead source or a moved rule stops every build until the",
-                f"  {cls.MANUAL} entries above are dealt with.",
+                f"  {cls.MANUAL} entries above are dealt with. no cache was cleaned.",
                 "",
             ]
         elif report.transient:
@@ -278,6 +277,12 @@ class ManualAction:
         "a dead source is a code change, not a retry: every source has its own\n"
         "handling in the tool, so it has to be removed by hand, or replaced."
     )
+    #: A ported rule or a watched value that has not answered for as long. Its
+    #: url is read by the checker alone, so nothing has to be built without it.
+    UNREAD: ClassVar[str] = (
+        "nothing here is known to have moved: the url has not answered. open it, and\n"
+        "if it is gone for good point the declaration at where the file lives now."
+    )
     #: A source that has not answered for ESCALATE_AFTER runs in a row.
     DOWN: ClassVar[str] = (
         "open the url. if it is gone for good, its handling has to be removed by\n"
@@ -303,7 +308,7 @@ class ManualAction:
             if citation := registry.citation(verdict.source_id):
                 entry |= {
                     "kind": "ported rule",
-                    "do": cls.MOVED,
+                    "do": cls.UNREAD if verdict.is_transient else cls.MOVED,
                     "where": citation.ported_to,
                     "url": citation.url,
                     "on_drift": citation.on_drift,
@@ -311,7 +316,7 @@ class ManualAction:
             elif watch := registry.watch(verdict.source_id):
                 entry |= {
                     "kind": "watched value",
-                    "do": watch.decision,
+                    "do": watch.decision if verdict.state is State.CHANGED else cls.UNREAD,
                     "where": watch.used_by,
                     "url": watch.url,
                 }
@@ -354,13 +359,14 @@ class JsonReport:
         actions: list[Action] | None = None,
         *,
         schedule: Schedule | None = None,
+        allow_flaky: bool = False,
     ) -> dict[str, Any]:
         return {
             "report_schema": cls.SCHEMA,
             "tool": report.tool,
             "first_run": report.first_run,
             "network": report.network,
-            "may_proceed": report.may_proceed(),
+            "may_proceed": report.may_proceed(allow_flaky=allow_flaky),
             "escalate_after": report.ESCALATE_AFTER,
             "ported": [c.id for c in registry.citations],
             #: What that count is worth in days, so a reader of the JSON can
@@ -408,14 +414,3 @@ class JsonReport:
             "consumed_by": source.consumed_by,
             "on_removal": source.on_removal,
         }
-
-    @classmethod
-    def render(
-        cls,
-        report: Report,
-        registry: Registry,
-        actions: list[Action] | None = None,
-        *,
-        schedule: Schedule | None = None,
-    ) -> str:
-        return json.dumps(cls.build(report, registry, actions, schedule=schedule), indent=1)

@@ -212,8 +212,10 @@ class Exit(IntEnum):
     #: A source is gone, reshaped, or has failed every run for long enough to
     #: be believed. Needs a human.
     DEAD = 1
-    #: Sources are healthy but something moved; a rebuild is worthwhile.
-    CHANGED = 2
+    #: Sources are healthy but something moved; a rebuild is worthwhile. Not 2:
+    #: argparse and `uv run` both exit 2 on a run that never started, and the
+    #: workflow would read that as good news.
+    CHANGED = 10
     #: Could not be reached this once. Not an accusation; retry, or
     #: --allow-flaky, which is what a scheduled run passes.
     UNREACHABLE = 3

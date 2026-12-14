@@ -3,7 +3,7 @@
 #
 #  Read by `devtools/_preflight`. The workflow fires every day and knows
 #  nothing about any tool: each run asks every tool whether `every_days` have
-#  passed since its last check (the `checked` day in sources/sources.lock.json)
+#  passed since its last check (the day in sources/sources.last_run.json)
 #  and checks only the ones that are due. A day the workflow missed is made up
 #  on the next one.
 #
@@ -22,8 +22,8 @@ fastest is Chrome, which ships a stable major every four weeks and a point
 release weekly; endoflife.date updates when a vendor announces something;
 linuxhw/DMI takes commits daily but feeds a cache whose policy is `keep`, so
 noticing it sooner would change nothing. Nothing here is a feed where a day's
-delay costs anything, and a daily check would make 18 requests and 731 KB
-seven times over to learn the same thing.
+delay costs anything, and a daily check would make the same requests seven
+times over to learn the same thing.
 
 It is also what makes the escalation rule a sentence a person can act on. A
 source is only called dead after failing every run three times, and at this

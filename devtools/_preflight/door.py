@@ -40,6 +40,8 @@ class Dispatcher:
     #: A tool run with no network cannot be preceded by a network check, so
     #: this implies --no-preflight rather than contradicting it.
     OFFLINE: ClassVar[str] = "--offline"
+    #: Asking a tool for its help must not cost its cache.
+    HELP: ClassVar[tuple[str, ...]] = ("-h", "--help")
 
     @classmethod
     def usage(cls) -> str:
@@ -63,7 +65,7 @@ class Dispatcher:
     def main(cls, argv: Sequence[str] | None = None) -> int:
         argv = list(sys.argv[1:] if argv is None else argv)
 
-        if not argv or argv[0] in ("-h", "--help"):
+        if not argv or argv[0] in cls.HELP:
             print(cls.usage())
             return Exit.OK if argv else Exit.REGISTRY
 
@@ -75,7 +77,7 @@ class Dispatcher:
             )
             return Exit.REGISTRY
 
-        skip = cls.NO_PREFLIGHT in rest or cls.OFFLINE in rest
+        skip = any(flag in rest for flag in (cls.NO_PREFLIGHT, cls.OFFLINE, *cls.HELP))
         allow_flaky = cls.ALLOW_FLAKY in rest
         tool_argv = [a for a in rest if a not in (cls.NO_PREFLIGHT, cls.ALLOW_FLAKY)]
 
@@ -99,7 +101,7 @@ class Dispatcher:
             return Exit.REGISTRY
 
         report = flight.check()
-        actions = flight.clean(report)
+        actions = flight.clean(report, allow_flaky=allow_flaky)
         flight.record(report, actions, time.monotonic() - started)
 
         print(TextReport.render(report, flight.registry, actions, allow_flaky=allow_flaky))

@@ -25,7 +25,7 @@ day lives in a file of its own, so it changes at the tool's cadence while
 `git log -p` on the lock stays the history of upstream.
 
 The failure counter goes the other way -- it has to be in the *tracked* file,
-because a CI runner is new every week and would reset an ephemeral one, and
+because a CI runner is new every day and would reset an ephemeral one, and
 the three-consecutive-runs rule depends on it surviving. It is written only
 while non-zero, so its appearance in a diff is the alarm and its
 disappearance is the recovery.
@@ -38,6 +38,7 @@ from datetime import date, datetime, timezone
 from typing import TYPE_CHECKING, Any, ClassVar
 
 from .enums import State
+from .registry import RegistryError
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -52,11 +53,10 @@ class Lock:
 
     SCHEMA: ClassVar[int] = 1
 
-    #: Top-level sections. A verdict is routed to one of the two written
-    #: ones by what the registry says it is, so a diff stays readable: a line
-    #: under `sources` means data moved, a line under `citations` means a rule
-    #: somebody ported has moved and the port needs re-reading. `watches`
-    #: lands with a later phase and is only carried through.
+    #: Top-level sections. A verdict is routed to one of them by what the
+    #: registry says it is, so a diff stays readable: a line under `sources`
+    #: means data moved, a line under `citations` means a rule somebody ported
+    #: has moved and the port needs re-reading.
     SOURCES: ClassVar[str] = "sources"
     CITATIONS: ClassVar[str] = "citations"
     #: A watch keeps no facts here at all -- its baseline is the value
@@ -88,14 +88,31 @@ class Lock:
     # --- reading ----------------------------------------------------------
 
     def _read(self) -> dict[str, Any]:
+        """The lock on disk, or an empty one when there is none yet.
+
+        A lock that is there and cannot be read stops the run. CI commits it
+        and local runs rewrite it, so conflict markers are the likely cause,
+        and starting afresh would write over every failure counter and every
+        recorded change with a report that says all is well.
+        """
         if not self.path.is_file():
             return {"lock_schema": self.SCHEMA, self.SOURCES: {}}
         try:
             data = json.loads(self.path.read_text(encoding="utf-8"))
-        except (json.JSONDecodeError, OSError):
-            return {"lock_schema": self.SCHEMA, self.SOURCES: {}}
-        data.setdefault(self.SOURCES, {})
-        return data
+        except (ValueError, OSError) as exc:
+            why = str(exc)
+        else:
+            if isinstance(data, dict):
+                data.setdefault(self.SOURCES, {})
+                tables = [data.get(section, {}) for section in self.WRITTEN]
+                if all(
+                    isinstance(table, dict) and all(isinstance(e, dict) for e in table.values())
+                    for table in tables
+                ):
+                    return data
+            why = "not a lock this checker wrote"
+        msg = f"{self.path}: unreadable ({why}); restore it from git rather than deleting it"
+        raise RegistryError(msg)
 
     @property
     def is_new(self) -> bool:
@@ -152,8 +169,14 @@ class Lock:
         An entry is carried forward unchanged when a source could not be
         reached: a timeout must not erase the fingerprint we are comparing
         against, or the next run would call everything `new`.
+
+        A change is recorded to the second, in UTC: a body cached on the
+        morning of the day it moved has to be told apart from one refetched
+        that evening. `today` overrides both the day and the time.
         """
-        today = today or date.today().isoformat()
+        now = datetime.now(timezone.utc)
+        moved_at = today or now.isoformat(timespec="seconds")
+        today = today or now.date().isoformat()
         previous = {**self.data.get(self.CITATIONS, {}), **self.data.get(self.SOURCES, {})}
         written: dict[str, dict[str, Any]] = {s: {} for s in self.WRITTEN}
 
@@ -209,7 +232,7 @@ class Lock:
 
             entry["first_seen"] = was.get("first_seen", today)
             if verdict.state is State.CHANGED:
-                entry["last_changed"] = today
+                entry["last_changed"] = moved_at
             elif was.get("last_changed"):
                 entry["last_changed"] = was["last_changed"]
 

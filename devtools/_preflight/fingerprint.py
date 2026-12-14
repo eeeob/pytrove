@@ -13,8 +13,8 @@ including a reordered field or a reformatted line, and it can only ever say
     linuxhw_dmi_repo      a1b2c3d -> 9f8e7d6
 
 The first reads as a sentence on a dashboard and tells you whether a rebuild
-is worth it. The hash is still recorded in the lock, as the fallback for
-bodies with no natural scalar and as a tiebreaker.
+is worth it. The hash is recorded in the lock only for a source that declares
+no fingerprint, because its body has no natural scalar.
 """
 
 from __future__ import annotations as _annotations
@@ -38,9 +38,9 @@ if TYPE_CHECKING:
 class FingerprintValue:
     """Computes one source's declared fingerprint.
 
-    Returns `None` when the body cannot yield the value. That is deliberately
-    not an error: a fingerprint is a comparison aid, and a source whose body
-    is malformed has already failed its contract, which is the loud signal.
+    Returns `None` when the body cannot yield the value. Not an error here,
+    but `Checker` fails a source that declares a fingerprint and yields none:
+    a contract can hold over a feed that lost every version it used to list.
     """
 
     #: csv_rows decodes the whole body; the Play catalog is UTF-16 and ~5 MB,
@@ -61,7 +61,7 @@ class FingerprintValue:
 
         try:
             return cls.KINDS[fingerprint.kind](body, fingerprint.pattern, encoding)
-        except Exception:  # noqa: BLE001
+        except Exception:  # noqa: BLE001 - the caller decides what no value means
             return None
 
     # --- the kinds --------------------------------------------------------
@@ -81,8 +81,8 @@ class FingerprintValue:
         return len(json.loads(body.decode(encoding, "replace")))
 
     @staticmethod
-    def _regex_count(body: bytes, pattern: str, encoding: str) -> int:
-        return len(re.findall(pattern, body.decode(encoding, "replace"), re.M))
+    def _regex_count(body: bytes, pattern: str, encoding: str) -> int | None:
+        return len(re.findall(pattern, body.decode(encoding, "replace"), re.M)) or None
 
     @staticmethod
     def _regex_max_int(body: bytes, pattern: str, encoding: str) -> int | None:

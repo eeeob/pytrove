@@ -20,6 +20,7 @@ only one of them is the source's fault:
 from __future__ import annotations as _annotations
 
 import hashlib
+import http.client
 import socket
 import ssl
 import time
@@ -54,12 +55,10 @@ class Prober:
 
     #: Status codes that mean the resource itself is gone.
     GONE_CODES: ClassVar[frozenset[int]] = frozenset({404, 410})
-    #: Codes that are somebody's capacity, not a dead source. 429 and 403 are
-    #: expected here: the DMI step makes thousands of raw.githubusercontent
-    #: requests and gets throttled for it.
-    TRANSIENT_CODES: ClassVar[frozenset[int]] = frozenset(
-        {403, 408, 425, 429, 500, 502, 503, 504, 509, 520, 522, 524}
-    )
+    #: Codes that are somebody's capacity, not a dead source, beside every 5xx.
+    #: 429 and 403 are expected here: the DMI step makes thousands of
+    #: raw.githubusercontent requests and gets throttled for it.
+    TRANSIENT_CODES: ClassVar[frozenset[int]] = frozenset({403, 408, 425, 429})
 
     #: How much of a body to keep. Every source here is far below this; the
     #: cap only stops a redirect to something enormous from filling memory.
@@ -91,6 +90,11 @@ class Prober:
         req = urllib.request.Request(url, headers=headers)
         with urllib.request.urlopen(req, timeout=self.timeout) as response:
             body = response.read(self.MAX_BYTES)
+            # `read` with a size returns a body cut short without a word, and
+            # half a feed is still a valid-looking smaller one.
+            expected = min(int(response.headers.get("Content-Length") or 0), self.MAX_BYTES)
+            if len(body) < expected:
+                raise http.client.IncompleteRead(body, expected - len(body))
             return (
                 response.status,
                 body,
@@ -121,7 +125,7 @@ class Prober:
                 return State.OK, 304, ""
             if exc.code in cls.GONE_CODES:
                 return State.GONE, exc.code, f"HTTP {exc.code}"
-            if exc.code in cls.TRANSIENT_CODES:
+            if exc.code in cls.TRANSIENT_CODES or 500 <= exc.code < 600:
                 return State.FLAKY, exc.code, f"HTTP {exc.code}"
             return State.CONTRACT_BROKEN, exc.code, f"HTTP {exc.code}"
 
@@ -170,7 +174,7 @@ class Prober:
                 status, body, found = self.request(url, etag=etag, last_modified=last_modified)
                 state, error = State.OK, ""
                 break
-            except BaseException as exc:  # noqa: BLE001
+            except BaseException as exc:  # noqa: BLE001 - `classify` re-raises an interrupt
                 state, status, error = self.classify(exc)
                 if state is State.OK:  # a 304 raised as HTTPError
                     body, found = None, {}
