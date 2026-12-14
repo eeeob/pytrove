@@ -13,15 +13,16 @@
    "first_seen": "2026-11-01"
   },
   "ssleg_pools": {
-   "sha256": "2353a7f69e429af58ee3a14099e8162dcb3ee5fd2e551d06085c8dd7f2ce4d87",
-   "bytes": 2955,
+   "sha256": "b4212bdd1417671b81595b08019e77b32622034351017a5157b68b5258ba0c7e",
+   "bytes": 3021,
    "http": {
-    "etag": "\"9862a12cfbe647da0e6b18a1aa782ed9943e1b23\"",
-    "last_modified": "Thu, 21 May 2026 15:21:53 GMT"
+    "etag": "\"f1c3faefdbcfee813cbf3a0e66b44b9603c36b49\"",
+    "last_modified": "Sun, 13 Dec 2026 13:03:16 GMT"
    },
    "contract": "ok",
    "declaration": "b5888728c2c7",
-   "first_seen": "2026-11-01"
+   "first_seen": "2026-11-01",
+   "last_changed": "2026-12-14T23:27:30+00:00"
   },
   "wizardloop_points": {
    "sha256": "168cca0e80df61440c1f11cbb6f51d609c12674008d888f79575b94f6e48295e",
