@@ -74,9 +74,9 @@ the older ones -- and do it, because a catalog that offers only Windows 11
 the year Windows 12 ships is offering a version mix no population has.
 """
 notes = """
-This feed is also read by hand for the release dates behind each row's
-`released` field, which is what the recency weighting uses. Only the major is
-watched: endoflife.date splits Windows 11 into one cycle per feature update
+This feed is also read by hand for each row's `released` date, which is there
+for a reader: every row has a weight of its own, so recency does not move it.
+Only the major is watched: endoflife.date splits Windows 11 into one cycle per feature update
 (11-26h2-e and so on), and none of that reaches a device string."""
 
   [watch.fingerprint]
@@ -88,12 +88,12 @@ watched: endoflife.date splits Windows 11 into one cycle per feature update
 id = "glibc_versions"
 url = "https://repology.org/api/v1/project/glibc"
 #: The newest glibc 2.x minor the LIBC table carries.
-value = 43
+value = 44
 used_by = "src/desktop.py :: DesktopBuilder.LIBC"
 decision = """
 A Linux version string ends with the libc, and which versions are actually in
 use is a property of what distributions ship -- not something lib_base or any
-Telegram source can answer. The table is nine glibc versions with weights
+Telegram source can answer. The table is the glibc versions with weights
 read off distribution release data, plus one empty entry for the musl
 machines, where `SystemVersionPretty` omits the clause entirely.
 
@@ -111,3 +111,25 @@ would announce every glibc release months early, every time."""
   [watch.fingerprint]
   kind = "regex_max_int"
   pattern = '"version":\s*"2\.(\d+)"'
+
+
+[[watch]]
+id = "freebsd_releases"
+url = "https://endoflife.date/api/freebsd.json"
+#: How many FreeBSD release cycles the feed lists.
+value = 89
+used_by = "src/desktop.py :: DesktopBuilder.KERNELS"
+decision = """
+Off Linux the client appends uname's release, so a FreeBSD row names one. The
+two in the table are the newest release of each supported major.
+
+When this moves, a new release exists. If it is newer than the row of its
+major, replace that row; a release is supported for months, not years.
+"""
+notes = """
+A count, because a cycle is spelled `15.1` and no single number in the feed
+grows with both halves of it."""
+
+  [watch.fingerprint]
+  kind = "regex_count"
+  pattern = '"cycle":'

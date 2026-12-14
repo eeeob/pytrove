@@ -385,7 +385,7 @@ or `gone`; the last two are fatal, `flaky` is transient, the rest are clear.
 
 ```sh
 pytest tests/devtools/preflight          # the machinery, whole runs of it, and the folder contract
-pytest tests/devtools/device_catalogs/test_device_catalogs.py    # the catalogs tool's own logic
+pytest tests/devtools/device_catalogs    # the catalogs tool's own logic
 pytest tests/devtools/tg_points/test_tg_points.py   # the tg_points tool's own logic
 pytest tests/tools/device/test_devices_data.py   # the generated data, against its sources
 ```

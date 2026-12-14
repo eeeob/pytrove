@@ -25,7 +25,8 @@ CACHE_DIR = TOOL_DIR / ".cache"
 USER_AGENT = {"User-Agent": "pytrove-device-data"}
 TODAY = date.today().isoformat()
 
-#: Bumped only when the JSON layout changes; `_devices._SCHEMA` must match.
+#: Bumped only when the JSON layout changes; `_SCHEMA` in
+#: `pytrove/device_tools/_internal/catalog.py` must match.
 SCHEMA = 1
 
 # ============================= shared helpers =============================
