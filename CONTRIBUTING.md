@@ -60,7 +60,7 @@ A Google-style docstring on every function and class, a one-line docstring under
 |---|---|---|
 | `make format` | `ruff format` over `pytrove`, `tests` and `devtools` | before committing |
 | `make lint` | `ruff check` and `ruff format --check` over the same tree | every commit (the hook) |
-| `make typecheck` | `ty` over `pytrove` and the static type tests in `tests/typing`, against the 3.10 floor | every commit (the hook) |
+| `make typecheck` | `ty` over `pytrove` and the static type tests in `tests/typing`, against the 3.10 floor, and over `devtools` | every commit (the hook) |
 | `make test` | the suite with every extra installed | before the pull request |
 | `make test-doctest` | every `Example` section (5.5) | after touching an `Example` |
 | `make test-minimal` | the bare package plus the test runner (0.3) | after touching code behind an extra |
