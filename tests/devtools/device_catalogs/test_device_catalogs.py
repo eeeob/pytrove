@@ -96,6 +96,16 @@ def test_the_record_window_matches_what_the_registry_declares() -> None:
     assert entry.record_max_age_days == WINDOW
 
 
+def test_the_dumps_host_being_gone_does_not_stop_the_other_platforms() -> None:
+    # It was gone for weeks once, and the front door refused web and iOS for it.
+    registry = _registry.load("device_catalogs")
+    entry = next(d for d in registry.derived if d.cache == FirmwareHarvest.RECORDS_FILE)
+    sources = [source for source in registry.sources if source.id in entry.derives_from]
+
+    assert len(sources) == 2
+    assert all(source.optional for source in sources)
+
+
 # ----------------------------- the merge ----------------------------------
 
 
