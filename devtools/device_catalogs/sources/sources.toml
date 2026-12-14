@@ -41,7 +41,8 @@
 #    desktop-app/lib_base base_info_linux.cpp      -> ported/citations.toml
 #    desktop-app/lib_base base/algorithm.cpp       -> ported/citations.toml
 #    chromium user_agent_utils.cc                  -> ported/citations.toml
-#    mozilla-central nsHttpHandler.cpp             -> ported/citations.toml
+#    mozilla-firefox nsHttpHandler.cpp             -> ported/citations.toml
+#    morethanwords/tweb networkerFactory.ts        -> ported/citations.toml
 #    WebKit NavigatorBase.cpp                      -> ported/citations.toml
 #    AOSP init/property_service.cpp                -> ported/citations.toml
 #
@@ -51,6 +52,7 @@
 #    source.android.com/.../build-numbers          -> [[watch]]  (config/)
 #    endoflife.date/api/windows.json               -> [[watch]]  (config/)
 #    repology.org/api/v1/project/glibc             -> [[watch]]  (config/)
+#    endoflife.date/api/freebsd.json               -> [[watch]]  (config/)
 #  ---------------------------------------------------------------------------
 
 [tool]
@@ -137,8 +139,8 @@ iOS 27."""
 notes = """
 Also the staleness signal for the whole iOS catalog: the fingerprint is the
 newest iOS major this endpoint reports, so the dashboard says '27 -> 28' the
-week a major ships. A 404 on one device is normal and handled -- iPhone19,4
-('iPhone Duo') is in the client's name table but has no firmware listing yet."""
+week a major ships. A 404 on one device is normal and handled: a new iPhone is
+in appledb before ipsw.me lists its first firmware."""
 
   [source.contract]
   kind = "json_object"
@@ -187,8 +189,8 @@ cache = "eol_samsung-mobile.json"
 on_change = "delete"
 consumed_by = "src/android.py :: add_eol_families(); EOL_URL, EOL_FILE, EOL_FAMILIES"
 on_removal = """
-Release dates for Samsung, which is 425 of 912 devices and the largest group
-share. Without a real release date there is no true launch API level, so those
+Release dates for Samsung, the largest group in the catalog and in its
+shares. Without a real release date there is no true launch API level, so those
 devices would have to leave the catalog rather than be dated by guess."""
 
   [source.contract]
@@ -207,7 +209,7 @@ url = "https://endoflife.date/api/pixel.json"
 cache = "eol_pixel.json"
 on_change = "delete"
 consumed_by = "src/android.py :: add_eol_families(); EOL_FAMILIES, pixel_name()"
-on_removal = "Release dates for Google Pixel; its 19 devices would leave the catalog."
+on_removal = "Release dates for Google Pixel; its devices would leave the catalog."
 
   [source.contract]
   kind = "json_list"
@@ -221,7 +223,7 @@ url = "https://endoflife.date/api/oneplus.json"
 cache = "eol_oneplus.json"
 on_change = "delete"
 consumed_by = "src/android.py :: add_eol_families(); EOL_FAMILIES, oneplus_name()"
-on_removal = "Release dates for OnePlus; its 28 devices would leave the catalog."
+on_removal = "Release dates for OnePlus; its devices would leave the catalog."
 
   [source.contract]
   kind = "json_list"
@@ -235,7 +237,7 @@ url = "https://endoflife.date/api/motorola-mobility.json"
 cache = "eol_motorola-mobility.json"
 on_change = "delete"
 consumed_by = "src/android.py :: add_eol_families(); EOL_FAMILIES, motorola_name()"
-on_removal = "Release dates for Motorola; its 114 devices would leave the catalog."
+on_removal = "Release dates for Motorola; its devices would leave the catalog."
 
   [source.contract]
   kind = "json_list"
@@ -250,12 +252,12 @@ cache = "xiaomi_latest.yml"
 on_change = "delete"
 consumed_by = """
 src/android.py :: add_xiaomi(), parse_flat_yaml(); XIAOMI_BASE, XIAOMI_LATEST,
-XIAOMI_LATEST_FILE, XIAOMI_BRANCH, XIAOMI_REGION_CODE, XIAOMI_REGION_NAME,
+XIAOMI_LATEST_FILE, XIAOMI_BRANCH, XIAOMI_REGION_NAME,
 XIAOMI_BRANDS, XIAOMI_BACK"""
 on_removal = """
 The newest shipped Android release per Xiaomi device -- the only dating signal
-for Xiaomi, Redmi and POCO, since endoflife.date tracks no Chinese brand. About
-235 devices leave the catalog, and GROUP_SHARES xiaomi / redmi / poco in
+for Xiaomi, Redmi and POCO, since endoflife.date tracks no Chinese brand. All
+three leave the catalog, and GROUP_SHARES xiaomi / redmi / poco in
 pytrove/device_tools/_internal/catalog.py become dead weights."""
 notes = """
 Read by a hand-written YAML reader rather than PyYAML, which is why the
@@ -309,8 +311,8 @@ consumed_by = """
 src/firmware.py :: FirmwareHarvest.repos(), dumps(); WEB, BRANDS, REPO_LINK,
 BRANCH_REF, MIN_ANDROID"""
 on_removal = """
-The retail Build.MODEL codes and Android ceilings for OPPO, realme and vivo --
-89 devices, and the only evidence for those three brands anywhere. It is also
+The retail Build.MODEL codes and Android ceilings for OPPO, realme and vivo,
+and the only evidence for those three brands anywhere. It is also
 where every manufacturer casing in MANUFACTURER was measured, so losing it
 means no way to verify that samsung is lowercase and OPPO is not."""
 notes = """
@@ -364,8 +366,8 @@ id = "linuxhw_dmi_repo"
 probe_url = "https://github.com/linuxhw/DMI.git"
 consumed_by = "src/dmi.py :: DmiHarvest.paths(), git(); REPO, CLONE_DIR, PATHS_FILE"
 on_removal = """
-The list of ~163,000 probe paths, and so the entire desktop hardware pool: 821
-models across nine vendors. Nothing else publishes real dmidecode output, and
+The list of ~163,000 probe paths, and so the entire desktop hardware
+pool. Nothing else publishes real dmidecode output, and
 the folder names in the repository are not what machines report -- the fields
 have to come out of the probe files themselves."""
 notes = """
@@ -416,7 +418,7 @@ on_change = "delete"
 consumed_by = "src/web.py :: WebBuilder.chrome_majors(); CHROME_URL, CHROME_FILE, PLATFORMS[].chrome_slug"
 on_removal = """
 Released Chrome majors and their first-serving dates on Windows. Chrome on
-Windows is the largest single web group (50 of 100 share), so losing it takes
+Windows is the largest single web group, so losing it takes
 the biggest slice of the web catalog with it."""
 
   [source.contract]
@@ -474,7 +476,7 @@ on_change = "delete"
 consumed_by = "src/web.py :: WebBuilder.firefox_majors(); FIREFOX_URL, FIREFOX_FILE"
 on_removal = """
 Released Firefox majors and their dates. Firefox is the only Gecko row in the
-catalog, so all nine of its user agents go -- and with them the only non
+catalog, so all of its user agents go -- and with them the only non
 Chromium template, which is the one that proves the generator is not just
 emitting one shape."""
 notes = """
@@ -496,7 +498,7 @@ url = "https://edgeupdates.microsoft.com/api/products?view=enterprise"
 cache = "edge_releases.json"
 on_change = "delete"
 consumed_by = "src/web.py :: WebBuilder.edge_majors(); EDGE_URL, EDGE_FILE, EDGE_PRODUCT, EDGE_ARCH"
-on_removal = "Released Edge versions per platform; its nine user agents leave the catalog."
+on_removal = "Released Edge versions per platform; its user agents leave the catalog."
 notes = """
 One response covering every channel, which the builder filters to Stable. The
 fingerprint reads the first version after the Stable heading, which is its
@@ -579,6 +581,5 @@ consumed_by = "src/dmi.py :: DmiHarvest.records(); RECORDS_FILE"
 notes = """
 Policy `keep`, and that is not a preference. The repository takes commits
 daily, so `delete` would make any upstream movement trigger 5,700 requests --
-weekly. PC hardware turns over slowly and the per-vendor cap means a re-harvest
-rotates about 1% of the pool, so once a year is the honest cadence. Delete it
+weekly. PC hardware turns over slowly, so once a year is the honest cadence. Delete it
 by hand when you want it rebuilt."""
