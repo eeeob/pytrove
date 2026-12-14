@@ -4,7 +4,9 @@ from __future__ import annotations as _annotations
 
 import re
 import time
+from http.client import HTTPException
 from typing import Any, ClassVar
+from urllib.error import HTTPError
 
 from .builder import Builder
 from .catalog import Catalog
@@ -56,6 +58,9 @@ class IOSBuilder(Builder):
         r'\s*\)?\s*\n?\s*return @"([^"]+)";'
     )
 
+    #: An iPhone identifier quoted anywhere in platformString.
+    IDENTIFIER: ClassVar[re.Pattern[str]] = re.compile(r'@"(iPhone\d+,\d+)"')
+
     #: Polite spacing for the per-device ipsw.me queries.
     REQUEST_PAUSE: ClassVar[float] = 0.4
 
@@ -92,15 +97,27 @@ class IOSBuilder(Builder):
         MTApiEnvironment.platformString is a hardcoded table, so Apple's own
         marketing name is the wrong source for this field even when it is the
         prettier one: an identifier the table omits reports "Unknown iPhone".
+
+        Every identifier the method quotes has to come out of `NAME_BLOCK`: a
+        condition rewritten upstream would otherwise read as a phone Telegram
+        does not know, and leave the catalog.
         """
         source = self.cache.fetch_text(self.MTAPI_FILE, self.MTAPI_URL, errors="replace")
-        body = source[source.index(self.MTAPI_OPEN) :]
-        body = body[: body.index(self.MTAPI_CLOSE)]
+        body = source.partition(self.MTAPI_OPEN)[2].partition(self.MTAPI_CLOSE)[0]
 
         names: dict[str, str] = {}
         for match in self.NAME_BLOCK.finditer(body):
             for identifier in re.findall(r'@"([^"]+)"', match.group(1)):
                 names.setdefault(identifier, match.group(2))
+
+        quoted = set(self.IDENTIFIER.findall(body))
+        if not quoted or quoted - names.keys():
+            msg = (
+                f"platformString in {self.MTAPI_URL} no longer reads as it did: "
+                f"{len(quoted - names.keys())} of {len(quoted)} identifiers have no name.\n"
+                f"bring NAME_BLOCK back into step with it."
+            )
+            raise SystemExit(msg)
 
         return {
             key: value for key, value in names.items() if key.startswith("iPhone") and "," in key
@@ -130,7 +147,10 @@ class IOSBuilder(Builder):
     def firmwares(self, wanted: dict[str, dict[str, str]]) -> dict[str, dict[str, Any]]:
         """Return every released firmware per identifier.
 
-        Cached as one file because it costs one request per device.
+        Cached as one file because it costs one request per device, and only
+        once every device has answered: the file is believed on later runs, so
+        one throttled request would keep its iPhone out for months. A 404 is an
+        answer -- ipsw.me does not list the device.
         """
         name = self.FIRMWARE_FILE
         if self.cache.has(name):
@@ -142,9 +162,15 @@ class IOSBuilder(Builder):
         for index, (identifier, meta) in enumerate(sorted(wanted.items()), 1):
             try:
                 data = self.cache.get_json(self.IPSW_URL.format(identifier=identifier))
-            except Exception as exc:  # noqa: BLE001 - report and skip
-                print(f"  {identifier}: {type(exc).__name__} {exc}")
-                continue
+            except (OSError, ValueError, HTTPException) as exc:
+                if isinstance(exc, HTTPError) and exc.code == 404:
+                    print(f"  {identifier}: not listed by ipsw.me")
+                    continue
+                msg = (
+                    f"ipsw.me did not answer for {identifier} ({type(exc).__name__}: {exc}); "
+                    f"nothing was written. retry later."
+                )
+                raise SystemExit(msg) from exc
 
             out[identifier] = {
                 "name": data.get("name") or meta["name"],
@@ -189,6 +215,8 @@ class IOSBuilder(Builder):
                 if firmware["date"]:
                     dates.setdefault(firmware["version"], firmware["date"])
 
+            # Apple ships some versions with more than one build.
+            versions = list(dict.fromkeys(versions))
             if not versions:
                 continue
 
@@ -206,12 +234,14 @@ class IOSBuilder(Builder):
                     "model": name,
                     "identifier": identifier,
                     "released": meta["released"],
-                    # Apple ships some versions with more than one build.
-                    "versions": sorted(dict.fromkeys(versions), key=version_key),
+                    "versions": sorted(versions, key=version_key),
                 }
 
         if unnamed:
             print(f"  skipped (not in Telegram's name table): {', '.join(sorted(unnamed))}")
+        if not best:
+            msg = "no iPhone has both a firmware and a name; the sources no longer fit together"
+            raise SystemExit(msg)
 
         return [
             Catalog(

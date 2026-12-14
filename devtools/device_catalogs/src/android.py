@@ -612,6 +612,13 @@ class AndroidBuilder(Builder):
         self.add_xiaomi()
         self.add_firmware_brands()
 
+        # Every brand here has a share of the draw, so one that matched nothing
+        # is a source that stopped fitting the others, never a brand that left.
+        absent = sorted(self.MANUFACTURER.keys() - {d["brand"] for d in self.devices.values()})
+        if absent:
+            msg = f"no device matched for {', '.join(absent)}; a source no longer fits the rest"
+            raise SystemExit(msg)
+
         return [
             Catalog(
                 platform=self.platform,
