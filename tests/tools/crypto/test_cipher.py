@@ -5,11 +5,13 @@ from typing import TYPE_CHECKING, Any
 
 import pytest
 
-from pytrove import d_decrypt, d_encrypt, decrypt, encrypt
+import pytrove
+from pytrove import DeterministicKeyCache, d_decrypt, d_encrypt, decrypt, encrypt
+from pytrove.crypto_tools import _internal
 from pytrove.errors import ValidationError
 
 if TYPE_CHECKING:
-    from collections.abc import Callable
+    from collections.abc import Callable, Iterator
 
 _HAS_CRYPTO = find_spec("cryptography") is not None
 
@@ -27,6 +29,27 @@ _D_VECTORS = [
     (b"x", "pw", "d9c114dc638225d6b896645a2f65f9827c"),
     ("héllo ✓", "пароль", "7199f6465dd1e8b6baeae22fed4ab5d264552bbfc80da0843288"),
 ]
+
+
+@pytest.fixture(autouse=True)
+def _reset_key_cache() -> Iterator[None]:
+    """Leave `DeterministicKeyCache` off after every test, whatever it set."""
+    yield
+    DeterministicKeyCache.resize(0)
+
+
+@pytest.fixture
+def derivations(monkeypatch: pytest.MonkeyPatch) -> list[bytes]:
+    """Record the password of every PBKDF2 run, counting real key derivations."""
+    calls: list[bytes] = []
+    real = _internal._pbkdf2
+
+    def counting(secret: bytes, salt: bytes, length: int) -> bytes:
+        calls.append(secret)
+        return real(secret, salt, length)
+
+    monkeypatch.setattr(_internal, "_pbkdf2", counting)
+    return calls
 
 
 def _flip(blob: bytes, offset: int) -> bytes:
@@ -248,3 +271,115 @@ def test_resolver_errors_propagate_unwrapped() -> None:
         decrypt(encrypt(b"x", "pw"), "pw", data_resolver=_explode)
     with pytest.raises(ZeroDivisionError):
         d_decrypt(d_encrypt(b"x", "pw"), "pw", data_resolver=_explode)
+
+
+def test_key_cache_is_off_by_default_and_exported() -> None:
+    assert pytrove.DeterministicKeyCache is DeterministicKeyCache
+    assert DeterministicKeyCache.size() == 0
+    assert DeterministicKeyCache._derive is _internal._derive_deterministic_key
+
+
+def test_key_cache_resize_switches_the_deriver() -> None:
+    DeterministicKeyCache.resize(4)
+    assert DeterministicKeyCache.size() == 4
+    assert DeterministicKeyCache._derive.cache_parameters()["maxsize"] == 4
+
+    DeterministicKeyCache.resize(0)
+    assert DeterministicKeyCache.size() == 0
+    assert DeterministicKeyCache._derive is _internal._derive_deterministic_key
+
+
+@pytest.mark.parametrize(
+    ("size", "error"),
+    [(True, TypeError), (1.5, TypeError), ("4", TypeError), (-1, ValueError)],
+    ids=["bool", "float", "str", "negative"],
+)
+def test_key_cache_resize_rejects_a_bad_size(size: Any, error: type[Exception]) -> None:
+    DeterministicKeyCache.resize(4)
+    deriver = DeterministicKeyCache._derive
+    with pytest.raises(error, match="size"):
+        DeterministicKeyCache.resize(size)
+    assert DeterministicKeyCache.size() == 4
+    assert DeterministicKeyCache._derive is deriver
+
+
+def test_key_cache_clear_when_off_is_a_no_op() -> None:
+    DeterministicKeyCache.clear()
+    assert DeterministicKeyCache.size() == 0
+
+
+@pytest.mark.skipif(_HAS_CRYPTO, reason="needs the `crypto` extra to be missing")
+def test_key_cache_works_without_the_crypto_extra() -> None:
+    DeterministicKeyCache.resize(8)
+    DeterministicKeyCache.clear()
+    assert DeterministicKeyCache.size() == 8
+    with pytest.raises(ImportError, match=r"pytrove\[crypto\]"):
+        d_encrypt(b"x", "pw")
+
+
+@needs_crypto
+def test_key_cache_off_derives_on_every_call(derivations: list[bytes]) -> None:
+    d_decrypt(d_encrypt(b"x", "pw"), "pw")
+    assert len(derivations) == 2
+
+
+@needs_crypto
+def test_key_cache_derives_once_per_password_and_context(derivations: list[bytes]) -> None:
+    DeterministicKeyCache.resize(8)
+    assert d_decrypt(d_encrypt(b"x", "pw"), "pw") == b"x"
+    assert len(derivations) == 1
+
+    d_encrypt(b"x", "pw", context=b"ctx")
+    d_encrypt(b"x", "other")
+    assert len(derivations) == 3
+
+
+@needs_crypto
+def test_key_cache_resize_and_clear_drop_the_keys(derivations: list[bytes]) -> None:
+    DeterministicKeyCache.resize(8)
+    d_encrypt(b"x", "pw")
+    DeterministicKeyCache.resize(8)  # Same size: the cached key stays.
+    d_encrypt(b"x", "pw")
+    assert len(derivations) == 1
+
+    DeterministicKeyCache.clear()
+    d_encrypt(b"x", "pw")
+    assert len(derivations) == 2
+
+    DeterministicKeyCache.resize(16)
+    d_encrypt(b"x", "pw")
+    assert len(derivations) == 3
+    assert DeterministicKeyCache.size() == 16
+
+
+@needs_crypto
+def test_key_cache_keeps_the_known_answers() -> None:
+    DeterministicKeyCache.resize(8)
+    for _ in range(2):  # The second pass is served from the cache.
+        for data, password, expected in _D_VECTORS:
+            assert d_encrypt(data, password).hex() == expected
+        assert d_encrypt(b"x", "pw", context=b"ctx").hex() == "afc11f89e0ea2d0165e7ffbca42f071689"
+
+
+@needs_crypto
+def test_key_cache_still_rejects_a_wrong_password_or_context() -> None:
+    DeterministicKeyCache.resize(8)
+    blob = d_encrypt(b"x", "pw", context=b"ctx")
+    with pytest.raises(ValidationError, match="Decryption failed"):
+        d_decrypt(blob, "wrong", context=b"ctx")
+    with pytest.raises(ValidationError, match="Decryption failed"):
+        d_decrypt(blob, "pw")
+    assert d_decrypt(blob, "pw", context=b"ctx") == b"x"
+
+
+@needs_crypto
+@pytest.mark.parametrize(
+    ("password", "error"),
+    [(b"pw", AttributeError), ("\ud800", UnicodeEncodeError)],
+    ids=["bytes", "surrogate"],
+)
+def test_key_cache_does_not_hide_misuse(password: Any, error: type[Exception]) -> None:
+    DeterministicKeyCache.resize(8)
+    for _ in range(2):  # A failed derivation is never cached.
+        with pytest.raises(error):
+            d_encrypt(b"x", password)
