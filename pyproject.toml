@@ -107,6 +107,14 @@ locale = [
     # Floor set when the feature was added; clean.
     "babel>=2.14",
 ]
+timezone = [
+    # The IANA time zones `zoneinfo` reads where the system has none (Windows),
+    # for `utc_offset_from_phone`. An extra of its own, so the `locale` tools do
+    # not need it; no platform marker, since the gate counts a requirement its
+    # marker excludes as missing. Floor set when the feature was added; clean
+    # (Sonatype, 2026-12).
+    "tzdata>=2026.6",
+]
 json = [
     # `$ref` resolution. Floor set when the feature was added; clean.
     "jsonref>=1.1",
@@ -127,7 +135,7 @@ archive = [
 
 # Every optional group above, so `full` installs all optional features.
 full = [
-    "pytrove[imap,phone,country,bs4,mongo,tg,crypto,typecheck,proxy,locale,json,archive]"
+    "pytrove[imap,phone,country,bs4,mongo,tg,crypto,typecheck,proxy,locale,timezone,json,archive]"
 ]
 
 # Tooling is not something a user of the library installs, so it lives in

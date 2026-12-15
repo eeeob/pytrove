@@ -23,6 +23,7 @@ OPTIONAL: Final[dict[str, tuple[str, ...]]] = {
     "typeguard": ("typeguard",),
     "wrapt": ("wrapt",),
     "babel": ("babel",),
+    "tzdata": ("tzdata",),
     "jsonref": ("jsonref",),
     "zstandard": ("zstandard",),
     "fastzip": ("fastzip",),
@@ -79,6 +80,8 @@ SCRIPT: Final[str] = textwrap.dedent(
     needs("locale", lambda: pytrove.get_clanguage_code("SA"))
     needs("locale", lambda: pytrove.models.DurationFormatter("en", "and", {{}}))
     needs("phone", lambda: pytrove.cc_from_rc("SA"))
+    needs("phone", lambda: pytrove.tz_from_phone("+966501234567"))
+    needs("timezone", lambda: pytrove.utc_offset_from_phone("+966501234567"))
     needs("bs4", lambda: pytrove.parse_email_bytes(b""))
     needs("imap", lambda: pytrove.is_accessible_received_email("a@b.c", "p"))
     needs("json", lambda: pytrove.resolve_json_refs({{}}))
