@@ -14,6 +14,7 @@ Each breaking change says what changed, who it affects and how to migrate. Relea
 - `NestedStrKeyMapping` in `pytrove.typings`, the `Mapping` counterpart of `NestedStrKeyDict`.
 - `OwnedLock`, an `asyncio.Lock` that records the task holding it (`owner`), so a step can check with `owned()` that its own task holds the lock.
 - `SlidingWindow`, the timestamps of the events still inside a sliding window, and `SlidingWindowRegistry`, one `SlidingWindow` per key, kept in two generations so a key idle for `idle_ttl` is dropped without a sweep. The registry reads no clock: every call takes `now`, so it suits rate limits and any other count of recent events.
+- `DurationFormatter` in `pytrove.models` (the `locale` extra), which writes a duration in seconds as words of a language, such as `2 hours and 5 minutes`, with each unit's word picked by its CLDR plural category; its words are typed by `DurationWords`, `DurationPlurals`, `DurationWord` and `DurationUnit` in `pytrove.typings`.
 
 ### Changed
 

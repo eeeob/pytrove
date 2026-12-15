@@ -77,6 +77,7 @@ SCRIPT: Final[str] = textwrap.dedent(
     needs("crypto", lambda: pytrove.encrypt(b"x", "p"))
     needs("country", lambda: pytrove.get_countries())
     needs("locale", lambda: pytrove.get_clanguage_code("SA"))
+    needs("locale", lambda: pytrove.models.DurationFormatter("en", "and", {{}}))
     needs("phone", lambda: pytrove.cc_from_rc("SA"))
     needs("bs4", lambda: pytrove.parse_email_bytes(b""))
     needs("imap", lambda: pytrove.is_accessible_received_email("a@b.c", "p"))

@@ -7,10 +7,12 @@ the types of one feature and prefixes its names with it (`template` ->
 
 from .archive import *
 from .core import *
+from .duration import *
 from .template import *
 
 __all__ = (
     *archive.__all__,
     *core.__all__,
+    *duration.__all__,
     *template.__all__,
 )
