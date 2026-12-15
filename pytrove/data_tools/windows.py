@@ -2,6 +2,7 @@
 
 from __future__ import annotations as _annotations
 
+import bisect
 import heapq
 import itertools
 from collections import deque
@@ -18,26 +19,24 @@ if TYPE_CHECKING:
 class SlidingWindow:
     """The times of the events still inside a sliding window of `length`, oldest first.
 
-    Events come in time order: one earlier than the latest is refused, so the
-    times stay sorted and those that leave the window drop from the front. It
-    reads no clock: every call takes the time, from any clock as long as it is
-    always the same one.
+    Events may come in any order: one earlier than the latest is put in its
+    place, so the times stay sorted and those that leave the window drop from
+    the front. It reads no clock: every call takes the time, from any clock as
+    long as it is always the same one.
 
     Attributes:
         length: How long an event stays in the window, in the units of the times.
 
     Example:
         >>> window = SlidingWindow(60)
-        >>> for at in (0, 30, 45):
+        >>> for at in (0, 45, 30):  # 30 came late
         ...     window.add(at)
+        >>> list(window)
+        [0, 30, 45]
         >>> window.count(70)  # 0 left the window at 60
         2
         >>> window.oldest, window.next_expiry
         (30, 90)
-        >>> window.add(40)
-        Traceback (most recent call last):
-            ...
-        ValueError: event at 40 is earlier than the latest one, 45
     """
 
     __slots__ = ("length", "_timestamps")
@@ -82,20 +81,22 @@ class SlidingWindow:
         return None if (oldest := self.oldest) is None else oldest + self.length
 
     def add(self, at: Number) -> None:
-        """Record an event at `at`, then drop the events that have left the window by then.
+        """Record an event at `at` in its place, then drop the events that have left the window.
+
+        A window holds what lies within `length` of its latest event, so a late
+        event already outside it, at or before `latest - length`, is dropped too.
 
         Args:
-            at: The event's time, not earlier than the latest event.
-
-        Raises:
-            ValueError: If `at` is earlier than the latest event.
+            at: The event's time, in any order.
         """
-        if (latest := self.latest) is not None and at < latest:
-            msg = f"event at {at!r} is earlier than the latest one, {latest!r}"
-            raise ValueError(msg)
+        timestamps = self._timestamps
 
-        self._timestamps.append(at)
-        self._expire(at)
+        if timestamps and at < timestamps[-1]:
+            bisect.insort_right(timestamps, at)  # A late event: rare, so the O(n) insert is fine.
+        else:
+            timestamps.append(at)
+
+        self._expire(timestamps[-1])
 
     def count(self, now: Number) -> int:
         """Drop the events that have left the window at `now`, and return how many remain.
@@ -121,11 +122,10 @@ class SlidingWindow:
 class SlidingWindowRegistry(Generic[_KT]):
     """A `SlidingWindow` per key, each key dropped as soon as its latest event leaves the window.
 
-    Each key's events come in time order, as `SlidingWindow.add` requires, but
-    times may interleave freely between keys: the keys are dropped in the
-    order their latest events leave the window, kept in a heap. It reads no
-    clock, and takes no lock: under asyncio, read, check and record a key with
-    no `await` in between.
+    Events may come in any order, within a key and between keys: the keys are
+    dropped in the order their latest events leave the window, kept in a heap.
+    It reads no clock, and takes no lock: under asyncio, read, check and record
+    a key with no `await` in between.
 
     Attributes:
         length: How long an event stays in the window, in the units of the times.
@@ -183,13 +183,10 @@ class SlidingWindowRegistry(Generic[_KT]):
 
         Args:
             key: The key the event belongs to.
-            at: The event's time, not earlier than the key's latest event.
+            at: The event's time, in any order.
 
         Returns:
             The key's window, with the event recorded.
-
-        Raises:
-            ValueError: If `at` is earlier than the key's latest event.
         """
         if (window := self._windows.get(key)) is None:
             window = self._windows[key] = SlidingWindow(self.length)

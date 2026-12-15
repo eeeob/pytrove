@@ -45,11 +45,20 @@ def test_a_window_keeps_its_events_in_time_order() -> None:
     assert window.next_expiry == 11
 
 
-def test_an_event_earlier_than_the_latest_is_refused() -> None:
+def test_a_late_event_is_put_in_its_place() -> None:
     window = _window(1, 5)
-    with pytest.raises(ValueError, match="event at 3 is earlier than the latest one, 5"):
-        window.add(3)
-    assert list(window) == [1, 5]
+    window.add(3)
+    window.add(1)  # equal to the oldest: after it
+    assert list(window) == [1, 1, 3, 5]
+    assert window.oldest == 1
+    assert window.latest == 5
+
+
+@pytest.mark.parametrize(("at", "kept"), [(10, False), (10.5, True)])
+def test_a_late_event_outside_the_window_is_dropped_at_once(at: float, kept: bool) -> None:
+    window = _window(20)  # the window holds what lies after 20 - 10
+    window.add(at)
+    assert list(window) == ([at, 20] if kept else [20])
 
 
 def test_add_drops_the_events_that_left_the_window() -> None:
@@ -87,11 +96,12 @@ def test_the_registry_creates_a_window_per_key_with_its_length() -> None:
     assert windows.get("b", 2) is None
 
 
-def test_the_registry_refuses_an_earlier_event_of_the_same_key() -> None:
+def test_a_key_accepts_a_late_event_and_keeps_its_latest() -> None:
     windows: SlidingWindowRegistry[str] = SlidingWindowRegistry(10)
     windows.add("a", 5)
-    with pytest.raises(ValueError, match="earlier than the latest one"):
-        windows.add("a", 4)
+    assert list(windows.add("a", 4)) == [4, 5]
+    assert windows.get("a", 14.9) is not None
+    assert windows.get("a", 15) is None  # dropped by its latest event, 5
 
 
 def test_keys_may_interleave_their_times() -> None:
