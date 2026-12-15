@@ -2,8 +2,9 @@
 
 from __future__ import annotations as _annotations
 
+import functools
 import os
-from typing import TYPE_CHECKING, Any, overload
+from typing import TYPE_CHECKING, Any, ClassVar, overload
 
 try:
     from cryptography.exceptions import InvalidTag  # type: ignore[import-not-found]  # Optional: the `crypto` extra.
@@ -19,6 +20,74 @@ if TYPE_CHECKING:
     from collections.abc import Callable
 
     from ..typings import _T
+
+
+class DeterministicKeyCache:
+    """The process-wide cache of the keys `d_encrypt` and `d_decrypt` derive.
+
+    Off by default: every call then re-runs the 200,000-round PBKDF2. Once
+    enabled with `resize`, the last derived keys are kept, one per
+    `password` and `context` pair, so repeated calls skip the derivation.
+    The class itself is the cache; it is used through its class methods and
+    never instantiated.
+
+    The cache keeps each password and its key in memory, and a fast call
+    reveals that the pair was used recently. Enable it for application
+    secrets, not for passwords typed by users, whose wrong guesses would be
+    kept too.
+
+    Example:
+        >>> DeterministicKeyCache.resize(8)
+        >>> DeterministicKeyCache.size()
+        8
+        >>> DeterministicKeyCache.resize(0)
+    """
+
+    # The one source of the cache's state, so `size()` can never disagree with it.
+    _derive: ClassVar[Callable[[str, bytes], bytes]] = _derive_deterministic_key
+
+    @classmethod
+    def resize(cls, size: int) -> None:
+        """Set how many keys the cache keeps.
+
+        A new size drops every cached key; the current size keeps them (use
+        `clear` to drop them).
+
+        Args:
+            size: The number of keys; 0 turns the cache off.
+
+        Raises:
+            TypeError: If `size` is not an `int`.
+            ValueError: If `size` is negative.
+        """
+        if isinstance(size, bool) or not isinstance(size, int):
+            msg = f"size must be an int, not {type(size).__name__}"
+            raise TypeError(msg)
+        if size < 0:
+            msg = f"size must not be negative, got {size}"
+            raise ValueError(msg)
+        if size == cls.size():
+            return
+
+        cls.clear()
+        cls._derive = (
+            functools.lru_cache(maxsize=size)(_derive_deterministic_key)
+            if size
+            else _derive_deterministic_key
+        )
+
+    @classmethod
+    def size(cls) -> int:
+        """Return how many keys the cache keeps; 0 when it is off."""
+        cache_parameters = getattr(cls._derive, "cache_parameters", None)
+        return 0 if cache_parameters is None else cache_parameters()["maxsize"]
+
+    @classmethod
+    def clear(cls) -> None:
+        """Drop every cached key, keeping the size."""
+        cache_clear = getattr(cls._derive, "cache_clear", None)
+        if cache_clear is not None:
+            cache_clear()
 
 
 @_optional_import("crypto")
@@ -106,7 +175,8 @@ def d_encrypt(
 
     The key depends only on `password` and `context`, yet each call re-derives
     it with a 200,000-round PBKDF2 (tens of milliseconds) and blocks the
-    calling thread; from async code, run it in a thread.
+    calling thread, unless `DeterministicKeyCache` holds it; from async code,
+    run it in a thread.
 
     Args:
         data: The plaintext; text is UTF-8 encoded.
@@ -121,7 +191,7 @@ def d_encrypt(
     if isinstance(data, str):
         data = data.encode()
 
-    return AESSIV(_derive_deterministic_key(password, context)).encrypt(data, [])
+    return AESSIV(DeterministicKeyCache._derive(password, context)).encrypt(data, [])
 
 
 @overload
@@ -150,7 +220,7 @@ def d_decrypt(
 ) -> Any:
     """Decrypt what `d_encrypt` produced.
 
-    Costs and blocks like `d_encrypt`.
+    Costs and blocks like `d_encrypt`, and shares its `DeterministicKeyCache`.
 
     Args:
         encrypted_data: The ciphertext.
@@ -165,7 +235,7 @@ def d_decrypt(
         ValidationError: If the password or context is wrong or the data was altered.
     """
     try:
-        decrypted_data = AESSIV(_derive_deterministic_key(password, context)).decrypt(
+        decrypted_data = AESSIV(DeterministicKeyCache._derive(password, context)).decrypt(
             encrypted_data, []
         )
     except InvalidTag as e:
@@ -176,6 +246,7 @@ def d_decrypt(
 
 
 __all__ = (
+    "DeterministicKeyCache",
     "encrypt",
     "decrypt",
     "d_encrypt",

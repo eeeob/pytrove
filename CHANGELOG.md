@@ -9,6 +9,7 @@ Each breaking change says what changed, who it affects and how to migrate. Relea
 ### Added
 
 - `StrEnum` is now public in `pytrove.enums`: the standard `enum.StrEnum` from 3.11, and its backport on 3.10.
+- `DeterministicKeyCache`, an opt-in cache of the keys `d_encrypt` and `d_decrypt` derive, so repeated calls with the same password and context skip the 200,000-round PBKDF2. It is off by default; `DeterministicKeyCache.resize(n)` keeps the last `n` keys, `clear()` drops them. It keeps passwords in memory, so enable it for application secrets only.
 
 ### Changed
 
