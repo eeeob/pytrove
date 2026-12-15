@@ -8,8 +8,6 @@ An Arabic translation is kept in [`README.ar.md`](README.ar.md); this English te
 
 **pytrove** is a modern Python utilities library providing async-ready helpers for backend systems, databases, cryptography, and Telegram automation.
 
-> **Upgrading?** Every breaking change and how to migrate is in [CHANGELOG.md](CHANGELOG.md).
-
 ---
 
 ## ✨ Features
