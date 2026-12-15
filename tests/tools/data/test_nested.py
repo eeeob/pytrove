@@ -3,10 +3,14 @@
 from __future__ import annotations as _annotations
 
 import types
+from typing import TYPE_CHECKING, Literal
 
 import pytest
 
 from pytrove.data_tools import get_nested_dict_key, get_nested_dict_value, resolve_json_refs
+
+if TYPE_CHECKING:
+    from collections.abc import Mapping
 
 
 def test_get_nested_dict_value_walks_the_path() -> None:
@@ -29,6 +33,11 @@ def test_get_nested_dict_value_refuses_to_walk_into_a_leaf() -> None:
 def test_get_nested_dict_value_refuses_to_walk_into_a_list_or_str(leaf: object) -> None:
     with pytest.raises(TypeError):
         get_nested_dict_value({"a": leaf}, "a.0")  # type: ignore[dict-item]  # The wrong shape is the point.
+
+
+def test_get_nested_dict_value_walks_a_non_dict_mapping() -> None:
+    inner = types.MappingProxyType({"b": 1})
+    assert get_nested_dict_value(types.MappingProxyType({"a": inner}), "a.b") == 1
 
 
 def test_get_nested_dict_value_with_an_empty_path_looks_up_the_empty_key() -> None:
@@ -77,8 +86,8 @@ def test_get_nested_dict_key_checks_the_key_count_at_every_level() -> None:
 
 
 def test_get_nested_dict_key_walks_a_non_dict_mapping() -> None:
-    inner = types.MappingProxyType({"b": True})
-    assert get_nested_dict_key({"a": inner}) == "a.b"  # type: ignore[dict-item]  # Any mapping is walked.
+    inner: Mapping[str, Literal[True]] = types.MappingProxyType({"b": True})
+    assert get_nested_dict_key({"a": inner}) == "a.b"
 
 
 def test_get_nested_dict_key_is_the_inverse_even_for_odd_keys() -> None:

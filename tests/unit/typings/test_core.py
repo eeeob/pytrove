@@ -47,6 +47,7 @@ from pytrove.typings import (
     NestedContainer,
     NestedContainerMappingValue,
     NestedStrKeyDict,
+    NestedStrKeyMapping,
     NotContainer,
     Number,
     PathLike,
@@ -122,6 +123,7 @@ def _shape(alias: Any) -> list[Any]:
         (MaybeContainer, [*CONTAINER_ORIGINS, TypeVar]),
         (NestedContainer, [*CONTAINER_ORIGINS, TypeVar]),
         (NestedStrKeyDict, [dict]),
+        (NestedStrKeyMapping, [Mapping]),
         (NestedContainerMappingValue, [Mapping, *CONTAINER_ORIGINS, TypeVar]),
         (JsonValue, [str, bool, int, float, type(None), list, dict]),
         (MaybeCoroutine, [Coroutine, TypeVar]),
@@ -144,9 +146,9 @@ def test_one_parameter_aliases_take_their_type_argument(alias: Any) -> None:
     assert int in get_args(alias[int]) or all(int in get_args(a) for a in get_args(alias[int]))
 
 
-def test_nested_str_key_dict_has_string_keys() -> None:
-    value = getattr(NestedStrKeyDict, "__value__", NestedStrKeyDict)
-    assert get_args(value)[0] is str
+@pytest.mark.parametrize("alias", [NestedStrKeyDict, NestedStrKeyMapping])
+def test_nested_str_key_aliases_have_string_keys(alias: Any) -> None:
+    assert get_args(_value(alias))[0] is str
 
 
 def test_nested_container_mapping_value_bounds_its_key_to_hashable() -> None:

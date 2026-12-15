@@ -71,6 +71,7 @@ if sys.version_info >= (3, 12):
         NestedContainer,
         NestedContainerMappingValue,
         NestedStrKeyDict,
+        NestedStrKeyMapping,
     )
 else:
     ContainerWithoutMapping: TypeAlias = (
@@ -96,6 +97,9 @@ else:
     # The quoted self-reference is the pre-3.12 exception in rule 4.2.
     NestedStrKeyDict: TypeAlias = dict[str, "NestedStrKeyDict[_T]" | _T]  # noqa: TC010 - `TypeVar.__ror__` accepts the `str`
     """A dict with string keys whose values are leaves or further such dicts."""
+
+    NestedStrKeyMapping: TypeAlias = Mapping[str, "NestedStrKeyMapping[_T]" | _T]  # noqa: TC010 - `TypeVar.__ror__` accepts the `str`
+    """A mapping with string keys whose values are leaves or further such mappings."""
 
     NestedContainer: TypeAlias = Container["NestedContainer[_T]"] | _T
     """A leaf, or a container of leaves and further such containers, at any depth."""
@@ -190,6 +194,7 @@ __all__ = (
     "ContainerWithoutMapping",
     "PhoneNumber",
     "NestedStrKeyDict",
+    "NestedStrKeyMapping",
     "RegionCode",
     "MaybeAwaitable",
     "CountryInfo",
