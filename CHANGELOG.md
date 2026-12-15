@@ -10,7 +10,7 @@ Each breaking change says what changed, who it affects and how to migrate. Relea
 
 - `StrEnum` is now public in `pytrove.enums`: the standard `enum.StrEnum` from 3.11, and its backport on 3.10.
 - `DeterministicKeyCache`, an opt-in cache of the keys `d_encrypt` and `d_decrypt` derive, so repeated calls with the same password and context skip the 200,000-round PBKDF2. It is off by default; `DeterministicKeyCache.resize(n)` keeps the last `n` keys, `clear()` drops them. It keeps passwords in memory, so enable it for application secrets only.
-- `asyncify`, which turns a sync function into a coroutine function that runs it through `to_thread`, so call sites await it directly; it also works as a decorator.
+- `asyncify`, which turns a sync function into a coroutine function that runs it through `asyncio.to_thread`, so call sites await it directly; it also works as a decorator.
 - `NestedStrKeyMapping` in `pytrove.typings`, the `Mapping` counterpart of `NestedStrKeyDict`.
 
 ### Changed

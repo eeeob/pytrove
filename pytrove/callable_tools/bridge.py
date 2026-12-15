@@ -8,7 +8,7 @@ import functools
 from typing import TYPE_CHECKING
 
 from .._internal import _get_running_loop
-from ..async_tools import run_awaitable_in_coro, to_thread
+from ..async_tools import run_awaitable_in_coro
 
 if TYPE_CHECKING:
     from collections.abc import Awaitable, Callable
@@ -49,10 +49,10 @@ def to_coroutine(func: Callable[_P, _T]) -> Callable[_P, _Coro[_T]]:
 
 
 def asyncify(func: Callable[_P, _T]) -> Callable[_P, _Coro[_T]]:
-    """Turn a sync function into a coroutine function that runs it through `to_thread`.
+    """Turn a sync function into a coroutine function that runs it through `asyncio.to_thread`.
 
     Works as a decorator too. Each call runs `func` in the loop's default executor with the
-    caller's context variables, and a failure is logged and raised as `to_thread` does.
+    caller's context variables.
 
     Args:
         func: The function.
@@ -67,11 +67,7 @@ def asyncify(func: Callable[_P, _T]) -> Callable[_P, _Coro[_T]]:
 
     async def wrapper(*args: _P.args, **kwargs: _P.kwargs) -> _T:
         """Run `func` in an executor thread."""
-        if not kwargs:
-            return await to_thread(func, *args)
-
-        # `partial` keeps a `func` keyword named `executor` or `log_exc` away from `to_thread`'s own.
-        return await to_thread(functools.partial(func, **kwargs), *args)
+        return await asyncio.to_thread(func, *args, **kwargs)
 
     return functools.wraps(func)(wrapper)
 
