@@ -17,6 +17,10 @@ Each breaking change says what changed, who it affects and how to migrate. Relea
 - The device catalogs are refreshed. Android grows from 911 to 1081 devices, mostly POCO phones that were missing; 533 of the 821 desktop models, the older browser majors and three mislabelled Motorola phones are replaced. A device you stored that left its catalog is no longer known to `is_known_device`: keep using it, or draw a new one.
 - `classproperty.__get__(obj, None)` now returns the value for `type(obj)` instead of the property itself; only `__get__(None, None)` still returns the property.
 
+### Fixed
+
+- Type checkers now see `CompiledTemplate`, `MongoIndex`, `RestrictedProxy` and `WeakRestrictedProxy` as classes, so they work in annotations and as bases; they were typed as `type[Any]`.
+
 ## [2.0.0] - 2026-11-01
 
 This release breaks compatibility with 1.1.2 in many places. Read the sections for the tools you use before upgrading.
