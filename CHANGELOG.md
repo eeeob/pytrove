@@ -10,6 +10,7 @@ Each breaking change says what changed, who it affects and how to migrate. Relea
 
 - `StrEnum` is now public in `pytrove.enums`: the standard `enum.StrEnum` from 3.11, and its backport on 3.10.
 - `DeterministicKeyCache`, an opt-in cache of the keys `d_encrypt` and `d_decrypt` derive, so repeated calls with the same password and context skip the 200,000-round PBKDF2. It is off by default; `DeterministicKeyCache.resize(n)` keeps the last `n` keys, `clear()` drops them. It keeps passwords in memory, so enable it for application secrets only.
+- `asyncify`, which turns a sync function into a coroutine function that runs it through `to_thread`, so call sites await it directly; it also works as a decorator.
 - `NestedStrKeyMapping` in `pytrove.typings`, the `Mapping` counterpart of `NestedStrKeyDict`.
 
 ### Changed
@@ -17,6 +18,10 @@ Each breaking change says what changed, who it affects and how to migrate. Relea
 - The device catalogs are refreshed. Android grows from 911 to 1081 devices, mostly POCO phones that were missing; 533 of the 821 desktop models, the older browser majors and three mislabelled Motorola phones are replaced. A device you stored that left its catalog is no longer known to `is_known_device`: keep using it, or draw a new one.
 - `classproperty.__get__(obj, None)` now returns the value for `type(obj)` instead of the property itself; only `__get__(None, None)` still returns the property.
 - `get_nested_dict_value` and `get_nested_dict_key` are typed to accept any `Mapping` (`NestedStrKeyMapping`), not only `dict`; their runtime behaviour is unchanged. A type checker may now give `get_nested_dict_value` on a literal a leaf-or-mapping result, such as `int | dict[str, int]` for `{"a": {"b": 1}}`, where it gave an unknown type before; narrow it with `isinstance` or `cast`.
+
+### Fixed
+
+- Type checkers now see `CompiledTemplate`, `MongoIndex`, `RestrictedProxy` and `WeakRestrictedProxy` as classes, so they work in annotations and as bases; they were typed as `type[Any]`.
 
 ## [2.0.0] - 2026-11-01
 
