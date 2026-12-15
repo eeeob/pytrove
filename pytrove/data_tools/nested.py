@@ -13,16 +13,16 @@ except ImportError:
 from .._internal import _optional_import
 
 if TYPE_CHECKING:
-    from ..typings import JsonValue, NestedStrKeyDict, _T
+    from ..typings import JsonValue, NestedStrKeyMapping, _T
 
 
-def get_nested_dict_value(dct: NestedStrKeyDict[_T], path: str, sep: str = ".") -> _T:
-    """Walk a nested dict down a `sep`-joined key path.
+def get_nested_dict_value(dct: NestedStrKeyMapping[_T], path: str, sep: str = ".") -> _T:
+    """Walk a nested mapping down a `sep`-joined key path.
 
     There is no default and no escaping: a key containing `sep` needs another separator.
 
     Args:
-        dct: The nested dict.
+        dct: The nested mapping.
         path: The keys, joined by `sep`.
         sep: The separator between keys.
 
@@ -47,14 +47,14 @@ def get_nested_dict_value(dct: NestedStrKeyDict[_T], path: str, sep: str = ".") 
     return value
 
 
-def get_nested_dict_key(path_dct: NestedStrKeyDict[Literal[True, 1]], sep: str = ".") -> str:
-    """Return the key path a single-branch dict marks.
+def get_nested_dict_key(path_dct: NestedStrKeyMapping[Literal[True, 1]], sep: str = ".") -> str:
+    """Return the key path a single-branch mapping marks.
 
     The inverse of `get_nested_dict_value`: each key is joined as its `str`,
     an empty one included.
 
     Args:
-        path_dct: A dict with one key per level, ending in `True` or `1`.
+        path_dct: A mapping with one key per level, ending in `True` or `1`.
         sep: The separator to join keys with.
 
     Returns:

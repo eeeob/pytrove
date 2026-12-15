@@ -44,6 +44,9 @@ type NestedContainer[I] = Container[NestedContainer[I]] | I
 type NestedStrKeyDict[V] = dict[str, NestedStrKeyDict[V] | V]
 """A dict with string keys whose values are leaves or further such dicts."""
 
+type NestedStrKeyMapping[V] = Mapping[str, NestedStrKeyMapping[V] | V]
+"""A mapping with string keys whose values are leaves or further such mappings."""
+
 type NestedContainerMappingValue[K: Hashable, V] = (
     Mapping[K, NestedContainerMappingValue[K, V]]
     | ContainerWithoutMapping[NestedContainerMappingValue[K, V]]
@@ -79,4 +82,5 @@ __all__ = (
     "NestedContainer",
     "NestedContainerMappingValue",
     "NestedStrKeyDict",
+    "NestedStrKeyMapping",
 )
