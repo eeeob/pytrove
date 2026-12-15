@@ -20,14 +20,14 @@ try:
 except ImportError:
     pass
 
-from ._internal import _normalize_phone_text, _optional_import
-from .callable_tools import safe_call
-from .errors import ValidationError
-from .text_tools import clean_spaces, to_str
-from .validate_tools import is_phone_number, is_rc, validation
+from .._internal import _normalize_phone_text, _optional_import
+from ..callable_tools import safe_call
+from ..errors import ValidationError
+from ..text_tools import clean_spaces, to_str
+from ..validate_tools import is_phone_number, is_rc, validation
 
 if TYPE_CHECKING:
-    from .typings import PhoneNumber, RegionCode, _False, _True
+    from ..typings import PhoneNumber, RegionCode, _False, _True
 
 
 @overload

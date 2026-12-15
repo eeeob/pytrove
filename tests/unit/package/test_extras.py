@@ -44,6 +44,7 @@ EXTRAS: Final[dict[str, Extra]] = {
     "typecheck": Extra(("typeguard",), ("typeguard",), "pytrove.validate_type(1, int)"),
     "proxy": Extra(("wrapt",), ("wrapt",), "pytrove.RestrictedProxy(object())"),
     "locale": Extra(("babel",), ("babel",), "pytrove.get_clanguage_code('SA')"),
+    "timezone": Extra(("tzdata",), ("tzdata",), "pytrove.utc_offset_from_phone('+966501234567')"),
     "json": Extra(("jsonref",), ("jsonref",), "pytrove.resolve_json_refs({})"),
     # zstd is in the standard library from 3.14, so only older versions reach the gate.
     "archive": Extra(

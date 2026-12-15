@@ -15,6 +15,7 @@ Each breaking change says what changed, who it affects and how to migrate. Relea
 - `OwnedLock`, an `asyncio.Lock` that records the task holding it (`owner`), so a step can check with `owned()` that its own task holds the lock.
 - `SlidingWindow`, the timestamps of the events still inside a sliding window, and `SlidingWindowRegistry`, one `SlidingWindow` per key, kept in two generations so a key idle for `idle_ttl` is dropped without a sweep. The registry reads no clock: every call takes `now`, so it suits rate limits and any other count of recent events.
 - `DurationFormatter` in `pytrove.models` (the `locale` extra), which writes a duration in seconds as words of a language, such as `2 hours and 5 minutes`, with each unit's word picked by its CLDR plural category; its words are typed by `DurationWords`, `DurationPlurals`, `DurationWord` and `DurationUnit` in `pytrove.typings`.
+- `tz_from_phone`, the IANA time zone a phone number belongs to (`"Asia/Riyadh"`), and `utc_offset_from_phone`, that zone's current offset from UTC in seconds; both return `None` for a number with no known zone. They need the `phone` and `locale` extras, and `utc_offset_from_phone` also the new `timezone` extra, which installs `tzdata`, the IANA time zone database `zoneinfo` needs where the system has none, as on Windows. A number's zones are narrowed to its own country's, and a mobile number of a country with several offsets gets the country's most populous zone.
 
 ### Changed
 
