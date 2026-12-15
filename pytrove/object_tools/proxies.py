@@ -23,7 +23,7 @@ if TYPE_CHECKING:
 # Importable is not enough: a release older than the extra allows may be installed outside it.
 HAS_WRAPT = HAS_WRAPT and _has_requirement("proxy", "wrapt")
 
-if HAS_WRAPT:
+if TYPE_CHECKING or HAS_WRAPT:
 
     class RestrictedProxy(wrapt.ObjectProxy):
         """A transparent proxy that refuses named attributes, by deny-list or allow-list.

@@ -245,6 +245,8 @@ def _unavailable_class(name: str, *extras: str) -> type[Any]:
 
     The stand-in reports the caller's module as its `__module__` and the error
     message as its `__doc__`, so `help()` on it explains what to install.
+    Assign it in the `else` of `if TYPE_CHECKING or HAS_X:`, so type checkers
+    see only the real class, never this `type[Any]`.
 
     Args:
         name: The class name.

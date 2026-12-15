@@ -55,7 +55,7 @@ HAS_PYROGRAM = HAS_PYROGRAM and _has_requirement("tg", "kurigram")
 _NO_FILE: Final = object()
 """Returned by the JSON readers for a missing file, which no JSON value can be."""
 
-if HAS_PYROGRAM:
+if TYPE_CHECKING or HAS_PYROGRAM:
 
     @dataclass(slots=True, kw_only=True)
     class CompiledTemplate(CompiledDefaults):

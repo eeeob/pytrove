@@ -26,7 +26,7 @@ if TYPE_CHECKING:
 # Importable is not enough: a release older than the extra allows may be installed outside it.
 HAS_PYMONGO = HAS_PYMONGO and _has_requirement("mongo", "pymongo")
 
-if HAS_PYMONGO:
+if TYPE_CHECKING or HAS_PYMONGO:
 
     class MongoIndex(IndexModel):
         """A `pymongo.IndexModel` that hashes and compares by its definition.
