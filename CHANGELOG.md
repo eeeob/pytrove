@@ -13,6 +13,7 @@ Each breaking change says what changed, who it affects and how to migrate. Relea
 - `asyncify`, which turns a sync function into a coroutine function that runs it through `asyncio.to_thread`, so call sites await it directly; it also works as a decorator.
 - `NestedStrKeyMapping` in `pytrove.typings`, the `Mapping` counterpart of `NestedStrKeyDict`.
 - `OwnedLock`, an `asyncio.Lock` that records the task holding it (`owner`), so a step can check with `owned()` that its own task holds the lock.
+- `SlidingWindow`, the timestamps of the events still inside a sliding window, and `SlidingWindowRegistry`, one `SlidingWindow` per key, kept in two generations so a key idle for `idle_ttl` is dropped without a sweep. The registry reads no clock: every call takes `now`, so it suits rate limits and any other count of recent events.
 
 ### Changed
 
