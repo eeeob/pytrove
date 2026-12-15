@@ -27,8 +27,8 @@ if TYPE_CHECKING:
 def test_get_nested_dict_value_accepts_a_mapping() -> None:
     outer: Mapping[str, Mapping[str, int]] = MappingProxyType({"a": MappingProxyType({"b": 1})})
 
-    # No `assert_type`: `ty` solves `_T` from the recursive alias to the leaf and the inner
-    # mapping (`int | MappingProxyType[str, int]`), the limit of astral-sh/ty#1703.
+    # No `assert_type`: `_T = int` and `_T = Mapping[str, int]` both satisfy the recursive
+    # alias, so `ty` infers their union (`int | MappingProxyType[str, int]`).
     assert get_nested_dict_value(outer, "a.b") == 1
 
 
