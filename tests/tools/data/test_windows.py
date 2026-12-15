@@ -1,4 +1,4 @@
-"""`data_tools.windows`: sliding windows of timestamps, alone or one per key."""
+"""`data_tools.windows`: sliding windows of event times, alone or one per key."""
 
 from __future__ import annotations as _annotations
 
@@ -9,101 +9,153 @@ import pytest
 from pytrove.data_tools import SlidingWindow, SlidingWindowRegistry
 
 
-def test_a_window_starts_empty() -> None:
-    assert not SlidingWindow().timestamps
+def _window(*times: float, length: float = 10) -> SlidingWindow:
+    """A window of `length` holding events at `times`."""
+    window = SlidingWindow(length)
+    for at in times:
+        window.add(at)
+    return window
 
 
-def test_a_window_keeps_its_events_in_order() -> None:
-    window = SlidingWindow()
-    for now in (1, 2, 3):
-        window.add(now)
-    assert list(window.timestamps) == [1, 2, 3]
+@pytest.mark.parametrize("cls", [SlidingWindow, SlidingWindowRegistry])
+@pytest.mark.parametrize("length", [0, -1, math.nan])
+def test_the_length_must_be_positive(cls: type, length: float) -> None:
+    with pytest.raises(ValueError, match="length must be positive"):
+        cls(length)
 
 
-def test_expire_drops_up_to_and_including_the_cutoff() -> None:
-    window = SlidingWindow()
-    for now in (1, 2, 3):
-        window.add(now)
-    window.expire(2)
-    assert list(window.timestamps) == [3]
-    window.expire(10)
-    assert not window.timestamps
-    window.expire(10)  # an empty window stays empty
-    assert not window.timestamps
+def test_an_empty_window_has_no_events() -> None:
+    window = SlidingWindow(10)
+    assert window.length == 10
+    assert len(window) == 0
+    assert not window
+    assert list(window) == []
+    assert window.oldest is None
+    assert window.latest is None
+    assert window.next_expiry is None
+    assert window.count(100) == 0
 
 
-@pytest.mark.parametrize("window", [0, -1, math.nan])
-def test_the_window_must_be_positive(window: float) -> None:
-    with pytest.raises(ValueError, match="window must be positive"):
-        SlidingWindowRegistry(window)
+def test_a_window_keeps_its_events_in_time_order() -> None:
+    window = _window(1, 2, 2, 5)  # an equal time is allowed
+    assert list(window) == [1, 2, 2, 5]
+    assert len(window) == 4
+    assert window.oldest == 1
+    assert window.latest == 5
+    assert window.next_expiry == 11
 
 
-def test_idle_ttl_is_raised_to_the_window() -> None:
-    assert SlidingWindowRegistry(60).idle_ttl == 60
-    assert SlidingWindowRegistry(60, idle_ttl=10).idle_ttl == 60
-    assert SlidingWindowRegistry(60, idle_ttl=600).idle_ttl == 600
-
-
-def test_add_records_and_get_returns_the_same_window() -> None:
-    windows: SlidingWindowRegistry[str] = SlidingWindowRegistry(60)
-    assert windows.get("a", 0) is None
-    window = windows.add("a", 0)
-    assert windows.add("a", 1) is window
-    assert windows.get("a", 2) is window
-    assert list(window.timestamps) == [0, 1]
-    assert windows.get("b", 2) is None
+def test_an_event_earlier_than_the_latest_is_refused() -> None:
+    window = _window(1, 5)
+    with pytest.raises(ValueError, match="event at 3 is earlier than the latest one, 5"):
+        window.add(3)
+    assert list(window) == [1, 5]
 
 
 def test_add_drops_the_events_that_left_the_window() -> None:
+    window = _window(0, 5)
+    window.add(10)  # 0 leaves exactly at 10
+    assert list(window) == [5, 10]
+    window.add(30)
+    assert list(window) == [30]
+
+
+def test_count_drops_what_left_the_window_at_now() -> None:
+    window = _window(0, 5, 8)
+    assert window.count(9) == 3
+    assert window.count(15) == 1  # 0 and 5 left at 10 and 15
+    assert list(window) == [8]
+    assert window.count(18) == 0
+    assert window.latest is None
+
+
+def test_len_does_not_drop_anything() -> None:
+    window = _window(0, 5)
+    assert len(window) == 2
+    assert window.count(100) == 0
+
+
+def test_the_registry_creates_a_window_per_key_with_its_length() -> None:
     windows: SlidingWindowRegistry[str] = SlidingWindowRegistry(10)
-    windows.add("a", 0)
+    assert windows.length == 10
+    assert windows.get("a", 0) is None
+    window = windows.add("a", 0)
+    assert window.length == 10
+    assert windows.add("a", 1) is window
+    assert windows.get("a", 2) is window
+    assert list(window) == [0, 1]
+    assert windows.get("b", 2) is None
+
+
+def test_the_registry_refuses_an_earlier_event_of_the_same_key() -> None:
+    windows: SlidingWindowRegistry[str] = SlidingWindowRegistry(10)
     windows.add("a", 5)
-    assert list(windows.add("a", 15).timestamps) == [15]
+    with pytest.raises(ValueError, match="earlier than the latest one"):
+        windows.add("a", 4)
 
 
-def test_get_does_not_expire_the_timestamps() -> None:
-    windows: SlidingWindowRegistry[str] = SlidingWindowRegistry(10, idle_ttl=100)
-    windows.add("a", 0)
-    window = windows.get("a", 50)
-    assert window is not None
-    assert list(window.timestamps) == [0]
-
-
-def test_a_key_survives_one_rotation_and_is_dropped_after_two() -> None:
+def test_keys_may_interleave_their_times() -> None:
     windows: SlidingWindowRegistry[str] = SlidingWindowRegistry(10)
-    windows.add("a", 0)  # the first generation ends at 10
-    assert windows.get("a", 10) is not None  # moved to the old generation, still there
-    assert windows.get("a", 19) is not None
-    assert windows.get("a", 20) is None  # second rotation drops it
+    windows.add("a", 5)
+    windows.add("b", 2)  # earlier than "a", allowed: another key
+    assert windows.get("b", 11) is not None
+    assert windows.get("b", 12) is None  # "b" leaves first, by time not by call order
+    assert windows.get("a", 12) is not None
+    assert windows.get("a", 15) is None
+
+
+def test_a_key_is_dropped_exactly_when_its_latest_event_leaves() -> None:
+    windows: SlidingWindowRegistry[str] = SlidingWindowRegistry(10)
+    windows.add("a", 0)
+    windows.add("a", 4)
+    assert windows.get("a", 13.9) is not None
+    assert windows.get("a", 14) is None
+
+
+def test_a_busy_key_is_never_dropped() -> None:
+    windows: SlidingWindowRegistry[str] = SlidingWindowRegistry(10)
+    first = windows.add("a", 0)
+    for at in range(5, 100, 5):  # its first entry surfaces and is queued again
+        assert windows.add("a", at) is first
+    assert list(first) == [90, 95]
 
 
 def test_get_does_not_keep_a_key_alive() -> None:
     windows: SlidingWindowRegistry[str] = SlidingWindowRegistry(10)
-    windows.add("a", 0)  # the first generation ends at 10
-    for now in (5, 12, 21):  # the read at 12 rotates; the next rotation is due at 22
-        assert windows.get("a", now) is not None
-    assert windows.get("a", 22) is None
-
-
-def test_add_keeps_a_key_alive_across_rotations() -> None:
-    windows: SlidingWindowRegistry[str] = SlidingWindowRegistry(10)
-    first = windows.add("a", 0)
-    for now in (12, 24, 36):
-        assert windows.add("a", now) is first  # carried from the old generation each time
-    assert list(first.timestamps) == [36]
-
-
-def test_a_long_silence_drops_both_generations_at_once() -> None:
-    windows: SlidingWindowRegistry[str] = SlidingWindowRegistry(10)
     windows.add("a", 0)
-    windows.add("b", 15)  # rotation at 15: "a" goes old, "b" new; next due at 25
-    assert windows.get("a", 16) is not None
-    assert windows.get("b", 40) is None  # 40 >= 25 + 10: no event for a whole generation
-    assert windows.get("a", 40) is None
+    for now in (3, 6, 9):
+        assert windows.get("a", now) is not None
+    assert windows.get("a", 10) is None
 
 
-def test_any_clock_works_since_the_first_call_starts_it() -> None:
+def test_get_returns_none_for_a_window_emptied_by_count() -> None:
+    windows: SlidingWindowRegistry[str] = SlidingWindowRegistry(10)
+    window = windows.add("a", 0)
+    assert window.count(20) == 0
+    assert windows.get("a", 1) is None  # still held, but empty
+
+
+def test_an_emptied_key_is_dropped_in_its_turn() -> None:
+    windows: SlidingWindowRegistry[str] = SlidingWindowRegistry(10)
+    old = windows.add("a", 0)
+    assert old.count(20) == 0
+    windows.add("b", 20)  # the entry of "a" is due: its empty window is dropped
+    new = windows.add("a", 21)
+    assert new is not old  # a kept key would have given back `old`
+    assert list(new) == [21]
+
+
+def test_keys_that_cannot_be_compared_share_a_time() -> None:
+    windows: SlidingWindowRegistry[object] = SlidingWindowRegistry(10)
+    keys = [object() for _ in range(3)]
+    for key in keys:
+        windows.add(key, 0)
+    assert all(windows.get(key, 5) is not None for key in keys)
+    assert all(windows.get(key, 10) is None for key in keys)
+
+
+def test_any_clock_works() -> None:
     windows: SlidingWindowRegistry[int] = SlidingWindowRegistry(10)
     windows.add(1, 1_700_000_000.0)
     assert windows.get(1, 1_700_000_005.0) is not None
-    assert windows.get(1, 1_700_000_020.0) is None
+    assert windows.get(1, 1_700_000_010.0) is None
