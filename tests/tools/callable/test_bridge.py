@@ -199,16 +199,16 @@ async def test_asyncify_runs_in_another_thread() -> None:
 
 
 async def test_asyncify_passes_arguments_and_errors() -> None:
-    def combine(a: int, b: int = 0, *, executor: str = "") -> str:
+    def combine(a: int, b: int = 0, *, func: str = "") -> str:
         """Join the arguments, refusing a negative `a`."""
         if a < 0:
             raise ValueError(a)
-        return f"{a}-{b}-{executor}"
+        return f"{a}-{b}-{func}"
 
     threaded = asyncify(combine)
     assert await threaded(1, 2) == "1-2-"
-    # A keyword sharing a name with a `to_thread` option still reaches `combine`.
-    assert await threaded(1, b=2, executor="mine") == "1-2-mine"
+    # `asyncio.to_thread` takes its own `func` positionally, so a `func` keyword reaches `combine`.
+    assert await threaded(1, b=2, func="mine") == "1-2-mine"
 
     with pytest.raises(ValueError):
         await threaded(-1)
