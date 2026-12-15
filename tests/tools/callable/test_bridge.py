@@ -9,7 +9,7 @@ from typing import TYPE_CHECKING, Any
 
 import pytest
 
-from pytrove.callable_tools import await_sync, run_awaitable_sync, to_coroutine
+from pytrove.callable_tools import asyncify, await_sync, run_awaitable_sync, to_coroutine
 
 if TYPE_CHECKING:
     from collections.abc import Generator, Iterator
@@ -192,3 +192,35 @@ def test_to_coroutine_keeps_the_function_identity() -> None:
     assert coro_func.__name__ == "named"
     assert coro_func.__wrapped__ is named
     assert inspect.iscoroutinefunction(coro_func)
+
+
+async def test_asyncify_runs_in_another_thread() -> None:
+    assert await asyncify(threading.get_ident)() != threading.get_ident()
+
+
+async def test_asyncify_passes_arguments_and_errors() -> None:
+    def combine(a: int, b: int = 0, *, executor: str = "") -> str:
+        """Join the arguments, refusing a negative `a`."""
+        if a < 0:
+            raise ValueError(a)
+        return f"{a}-{b}-{executor}"
+
+    threaded = asyncify(combine)
+    assert await threaded(1, 2) == "1-2-"
+    # A keyword sharing a name with a `to_thread` option still reaches `combine`.
+    assert await threaded(1, b=2, executor="mine") == "1-2-mine"
+
+    with pytest.raises(ValueError):
+        await threaded(-1)
+
+
+async def test_asyncify_keeps_the_function_identity() -> None:
+    @asyncify
+    def named() -> int:
+        """Return one."""
+        return 1
+
+    assert named.__name__ == "named"
+    assert inspect.iscoroutinefunction(named)
+    assert named.__wrapped__() == 1
+    assert await named() == 1
