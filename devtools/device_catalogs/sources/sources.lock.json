@@ -148,15 +148,15 @@
    "first_seen": "2026-10-13"
   },
   "play_catalog": {
-   "fingerprint": 55106,
+   "fingerprint": 55148,
    "http": {
-    "etag": "\"b9424bed0c414d3b05ed07865dcc6516\"",
-    "last_modified": "Mon, 14 Dec 2026 12:06:08 GMT"
+    "etag": "\"f5485039f77493c179dc280626ef2c5a\"",
+    "last_modified": "Sun, 20 Dec 2026 12:04:46 GMT"
    },
    "contract": "ok",
    "declaration": "b8fa63c3f3f0",
    "first_seen": "2026-10-13",
-   "last_changed": "2026-12-14T22:24:02+00:00"
+   "last_changed": "2026-12-21T11:59:22+00:00"
   },
   "xiaomi_devices": {
    "fingerprint": 1448,
@@ -169,14 +169,14 @@
    "last_changed": "2026-12-05"
   },
   "xiaomi_latest": {
-   "fingerprint": 3177,
+   "fingerprint": 3178,
    "http": {
-    "etag": "\"b97bc42f8485ec61b0ae00d9c1525fe6a931e388d87a8fff04e16c56a7bdcdf7\""
+    "etag": "\"300b41c426938158539b587d0c37fadf9664ec9a76e2991e262d166971228947\""
    },
    "contract": "ok",
    "declaration": "2c98d014106e",
    "first_seen": "2026-10-13",
-   "last_changed": "2026-12-05"
+   "last_changed": "2026-12-21T11:59:22+00:00"
   }
  },
  "citations": {
@@ -191,15 +191,15 @@
    "first_seen": "2026-10-14"
   },
   "chromium_user_agent": {
-   "sha256": "f88cff538591beddf2536c3d2bb22a8313846171de2070c15ffd3b0bd5a970ef",
-   "bytes": 32759,
+   "sha256": "03796fe6c9a908bf990da95e9a8c3bc9f681ba1147d95e6af0f49f39651ce95e",
+   "bytes": 31417,
    "http": {
-    "etag": "\"4d3090f8173d24d91ff5726d54cc094c23a8a51a97ebc2127b0562fdc9fa8fe7\""
+    "etag": "\"15bba96b308da05a59a24afd05d94b866b206fe4e632c74ac9a0103384b63be0\""
    },
    "contract": "ok",
    "declaration": "1128ccee612e",
    "first_seen": "2026-10-14",
-   "last_changed": "2026-11-21"
+   "last_changed": "2026-12-21T11:59:22+00:00"
   },
   "edge_user_agent": {
    "sha256": "0840fde32a919aa0f4bf0c22b8e6def3d05ad6307d5be63f52914741b3e486a8",
@@ -212,15 +212,15 @@
    "first_seen": "2026-12-14"
   },
   "gecko_user_agent": {
-   "sha256": "36904f435a379a3591acd292d665809604ab023b1a22718c930d40358ce2f013",
-   "bytes": 104015,
+   "sha256": "dd4bdc1b20ee5939ab72788c88dbdae4b2f1e955a65475d64ad50ed7739d5cb1",
+   "bytes": 101749,
    "http": {
-    "etag": "\"6bec3c9cfe318d9ffacbec046fed0ac74fed3fff23d8053ec10f940de6c96102\""
+    "etag": "\"b5f9812f798240105ab3cd5b92ec051e5d609b1537e5c8887ee059520a43c354\""
    },
    "contract": "ok",
    "declaration": "5bdbf2157d69",
    "first_seen": "2026-10-14",
-   "last_changed": "2026-12-14T22:24:02+00:00"
+   "last_changed": "2026-12-21T11:59:22+00:00"
   },
   "libbase_clean_and_simplify": {
    "sha256": "7676e2d90e89d2103975160bef24fda786e9e6acda1f3ec69597aadde7404891",
@@ -295,14 +295,15 @@
    "first_seen": "2026-12-14"
   },
   "webkit_navigator_platform": {
-   "sha256": "b5592bcd151f70136a13e5db8317f3bcc735a4f4bcc1be9d0939521c11e4a5d9",
-   "bytes": 6266,
+   "sha256": "e72eeb85253df1e7398174365a2443ea6f269bf020bee867dd001d02331cef98",
+   "bytes": 6256,
    "http": {
-    "etag": "\"9b55fc3350db4985da07bca7018aea1e8677282aaa963e549e8b65884bfacc36\""
+    "etag": "\"bde4169dd99d03b38588e3949931ca838ee281c36d3beb69f4818c2978a1c087\""
    },
    "contract": "ok",
    "declaration": "92b918274c6f",
-   "first_seen": "2026-10-14"
+   "first_seen": "2026-10-14",
+   "last_changed": "2026-12-21T11:59:22+00:00"
   }
  }
 }
