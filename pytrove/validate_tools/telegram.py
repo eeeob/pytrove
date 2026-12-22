@@ -20,8 +20,8 @@ if TYPE_CHECKING:
 
     from ..typings import StrInt, _False, _True
 
-_OTP_LENGTH: Final[int] = 5
-"""Digits in a Telegram login code."""
+_MIN_OTP_LENGTH: Final[int] = 5
+"""Fewest digits in a Telegram login code."""
 
 log = logging.getLogger(__name__)
 
@@ -144,7 +144,7 @@ def is_tg_otp_code(
     code: Any, allow_str: bool = True, remove_spaces: bool = False
 ) -> TypeGuard[StrInt]: ...
 def is_tg_otp_code(code: Any, allow_str: bool = True, remove_spaces: bool = False) -> bool:
-    """Tell whether `code` looks like a five-digit Telegram login code.
+    """Tell whether `code` looks like a Telegram login code of at least five digits.
 
     Args:
         code: The value to test.
@@ -152,11 +152,13 @@ def is_tg_otp_code(code: Any, allow_str: bool = True, remove_spaces: bool = Fals
         remove_spaces: Whether to strip whitespace from a string first.
 
     Returns:
-        Whether it is a five-digit int (`10000` to `99999`, never a `bool`), or
-        (with `allow_str`) a string of exactly five ASCII digits.
+        Whether it is an int of at least five digits (`10000` or more, never a
+        `bool`), or (with `allow_str`) a string of five or more ASCII digits.
 
     Example:
         >>> is_tg_otp_code(12345)
+        True
+        >>> is_tg_otp_code("123456")
         True
         >>> is_tg_otp_code("1 2 3 4 5", remove_spaces=True)
         True
@@ -164,7 +166,7 @@ def is_tg_otp_code(code: Any, allow_str: bool = True, remove_spaces: bool = Fals
         False
     """
     if isinstance(code, int):
-        return not isinstance(code, bool) and 10 ** (_OTP_LENGTH - 1) <= code < 10**_OTP_LENGTH
+        return not isinstance(code, bool) and code >= 10 ** (_MIN_OTP_LENGTH - 1)
 
     if isinstance(code, str) and allow_str:
         if remove_spaces:
@@ -172,7 +174,7 @@ def is_tg_otp_code(code: Any, allow_str: bool = True, remove_spaces: bool = Fals
 
             code = clean_spaces(code)
 
-        return len(code) == _OTP_LENGTH and code.isascii() and code.isdigit()
+        return len(code) >= _MIN_OTP_LENGTH and code.isascii() and code.isdigit()
 
     return False
 

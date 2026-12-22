@@ -7,7 +7,7 @@ import pytest
 
 from pytrove.validate_tools import telegram
 from pytrove.validate_tools.telegram import (
-    _OTP_LENGTH,
+    _MIN_OTP_LENGTH,
     is_tg_bot_command,
     is_tg_bot_token,
     is_tg_channel_id,
@@ -135,7 +135,7 @@ def test_is_tg_channel_message_link(link: Any, expected: bool) -> None:
         (12345.0, {}, False),
         (10000, {}, True),
         (99999, {}, True),
-        (100000, {}, False),
+        (100000, {}, True),
         (-1234, {}, False),
         (-12345, {}, False),
         (True, {}, False),
@@ -146,15 +146,17 @@ def test_is_tg_channel_message_link(link: Any, expected: bool) -> None:
         ("+1234", {}, False),
         ("\u0661\u0662\u0663\u0664\u0665", {}, False),
         ("12\u00b245", {}, False),
-        ("123456", {}, False),
+        ("123456", {}, True),
+        ("12345678", {}, True),
+        (123456789, {}, True),
     ],
 )
 def test_is_tg_otp_code(code: Any, kwargs: dict[str, Any], expected: bool) -> None:
     assert is_tg_otp_code(code, **kwargs) is expected
 
 
-def test_otp_length_is_five() -> None:
-    assert _OTP_LENGTH == 5
+def test_min_otp_length_is_five() -> None:
+    assert _MIN_OTP_LENGTH == 5
 
 
 class _FakeStorage:
