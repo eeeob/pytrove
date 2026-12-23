@@ -4,7 +4,7 @@ from __future__ import annotations as _annotations
 
 import inspect
 from collections.abc import Callable, Coroutine
-from typing import Any, Protocol, TypeAlias, TypeVar, overload
+from typing import Any, Concatenate, ParamSpec, Protocol, TypeAlias, TypeVar, overload
 
 from .._internal import _iter_unwrap_layers
 from ..typings import _False, _P, _T, _True, _VT
@@ -23,6 +23,12 @@ _T_contra = TypeVar("_T_contra", contravariant=True)
 
 _T_co = TypeVar("_T_co", covariant=True)
 """A result type a protocol only ever hands back."""
+
+_S = TypeVar("_S")
+"""The instance `_Method` binds."""
+
+_Q = ParamSpec("_Q")
+"""A method's parameters after `self`."""
 
 _ExcLogger: TypeAlias = bool | Callable[[BaseException], Any]
 """`safe_call`'s `log_exc`: `True` to log, or a callback receiving the exception."""
@@ -78,6 +84,18 @@ class _LazyCallAll(Protocol[_T_co]):
     def __call__(self, *funcs: Callable[[], _VT], lazy: _True) -> _LazyCallAll[_T_co | _VT]: ...
 
 
+class _Method(Protocol[_P, _T_co]):
+    """What `as_method` returns: a callable that binds its first parameter as a function does."""
+
+    def __call__(self, *args: _P.args, **kwargs: _P.kwargs) -> _T_co: ...
+    @overload
+    def __get__(self, instance: None, owner: type | None = None, /) -> _Method[_P, _T_co]: ...
+    @overload
+    def __get__(
+        self: _Method[Concatenate[_S, _Q], _T], instance: _S, owner: type | None = None, /
+    ) -> Callable[_Q, _T]: ...
+
+
 def _is_async_callable(func: Callable[..., Any]) -> bool:
     """Tell whether calling `func` gives a coroutine.
 
@@ -105,6 +123,7 @@ __all__ = (
     "_AwaitOnErrorDecorator",
     "_ConstantDecorator",
     "_LazyCallAll",
+    "_Method",
     "_WaitAfterDecorator",
     "_WaitOnErrorDecorator",
     "_is_async_callable",

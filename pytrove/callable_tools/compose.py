@@ -3,7 +3,8 @@
 from __future__ import annotations as _annotations
 
 import functools
-from typing import TYPE_CHECKING, Any, overload
+from types import FunctionType
+from typing import TYPE_CHECKING, Any, cast, overload
 
 from .._internal import _ignore_arguments
 from ._internal import _is_async_callable
@@ -12,7 +13,7 @@ if TYPE_CHECKING:
     from collections.abc import Callable
 
     from ..typings import _False, _FT, _P, _T, _True
-    from ._internal import _ConstantDecorator, _Coro, _LazyCallAll
+    from ._internal import _ConstantDecorator, _Coro, _LazyCallAll, _Method
 
 
 @overload
@@ -181,10 +182,54 @@ def return_constant(func: Callable[_P, Any] | None = None, *, value: Any = None)
     return functools.wraps(func)(wrapper)
 
 
+def as_method(func: Callable[_P, _T]) -> _Method[_P, _T]:
+    """Make a callable bind `self` when it is assigned in a class body.
+
+    Type checkers need not bind `self` through a `Callable`, so `run = asyncify(func)`
+    in a class can be rejected on `obj.run()` although it works; `run = as_method(asyncify(func))`
+    is accepted. A decorator applied with `@` does not need it.
+
+    A plain function is returned as is. Any other callable (a `functools.partial`, a
+    builtin, an object with `__call__`) does not bind at runtime either, so it gets a
+    wrapper function, async when the callable is (as `middleware` decides it).
+
+    Args:
+        func: The callable, taking the instance as its first positional argument.
+
+    Returns:
+        `func` itself, or a function calling it.
+
+    Example:
+        >>> class Words(list):
+        ...     count_all = as_method(len)
+        >>> Words(["a", "b"]).count_all()
+        2
+    """
+    if isinstance(func, FunctionType):
+        return func
+
+    if _is_async_callable(func):
+
+        async def wrapper(*args: _P.args, **kwargs: _P.kwargs) -> Any:
+            """Await `func`."""
+            # `_is_async_callable` does not narrow, so `ty` still sees a result that may not be awaitable.
+            return await cast("Callable[_P, _Coro[Any]]", func)(*args, **kwargs)
+
+    else:
+
+        def wrapper(*args: _P.args, **kwargs: _P.kwargs) -> Any:
+            """Call `func`."""
+            return func(*args, **kwargs)
+
+    # typeshed's `functools._Wrapped` declares no `__get__`, though `wrapper` is a function and has one.
+    return cast("_Method[_P, _T]", functools.wraps(func)(wrapper))
+
+
 __all__ = (
     "set_func_attrs",
     "call_all",
     "juxt",
     "ignore_arguments",
     "return_constant",
+    "as_method",
 )
