@@ -1,10 +1,19 @@
 from __future__ import annotations as _annotations
 
+import functools
 import inspect
+from typing import Any
 
 import pytest
 
-from pytrove.callable_tools import call_all, ignore_arguments, juxt, return_constant, set_func_attrs
+from pytrove.callable_tools import (
+    as_method,
+    call_all,
+    ignore_arguments,
+    juxt,
+    return_constant,
+    set_func_attrs,
+)
 
 
 def test_set_func_attrs_as_decorator() -> None:
@@ -166,3 +175,62 @@ async def test_return_constant_sees_an_async_callable_object() -> None:
     wrapped = return_constant(Work(), value=5)
     assert inspect.iscoroutinefunction(wrapped)
     assert await wrapped() == 5
+
+
+def _pair(first: Any, second: Any) -> tuple[Any, Any]:
+    """Return both arguments."""
+    return first, second
+
+
+async def _apair(first: Any, second: Any) -> tuple[Any, Any]:
+    """Return both arguments, asynchronously."""
+    return first, second
+
+
+class _PairCall:
+    """An object whose `__call__` takes two arguments, and which does not bind by itself."""
+
+    def __call__(self, first: Any, second: Any) -> tuple[Any, Any]:
+        """Return both arguments."""
+        return first, second
+
+
+def test_as_method_returns_a_plain_function_unchanged() -> None:
+    assert as_method(_pair) is _pair
+    assert as_method(_apair) is _apair
+
+
+@pytest.mark.parametrize(
+    "func", [_pair, functools.partial(_pair), _PairCall(), _PairCall().__call__]
+)
+def test_as_method_binds_the_instance(func: Any) -> None:
+    class Owner:
+        """Holds the method."""
+
+        pair = as_method(func)
+
+    owner = Owner()
+    assert owner.pair(1) == (owner, 1)
+    assert owner.pair(second=2) == (owner, 2)
+    assert Owner.pair(owner, 3) == (owner, 3)
+
+
+def test_as_method_binds_a_builtin() -> None:
+    class Sized(list[int]):
+        """A list with its length as a method."""
+
+        size = as_method(len)
+
+    assert Sized([1, 2]).size() == 2
+    assert as_method(len).__name__ == "len"
+
+
+async def test_as_method_keeps_a_wrapped_async_callable_async() -> None:
+    class Owner:
+        """Holds the method."""
+
+        pair = as_method(functools.partial(_apair))
+
+    owner = Owner()
+    assert inspect.iscoroutinefunction(Owner.pair)
+    assert await owner.pair(1) == (owner, 1)

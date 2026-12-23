@@ -2,7 +2,7 @@ from __future__ import annotations as _annotations
 
 import functools
 from collections.abc import Callable, Coroutine
-from typing import Any, TypeVar
+from typing import Any, ParamSpec, TypeVar
 
 from pytrove.callable_tools import _internal
 
@@ -15,6 +15,7 @@ def test_internal_protocols_and_type_variables() -> None:
         _internal._AwaitAfterDecorator,
         _internal._ConstantDecorator,
         _internal._LazyCallAll,
+        _internal._Method,
     ):
         assert getattr(proto, "_is_protocol", False)
 
@@ -22,6 +23,7 @@ def test_internal_protocols_and_type_variables() -> None:
     assert isinstance(_internal._AT_co, TypeVar) and _internal._AT_co.__covariant__
     assert isinstance(_internal._T_contra, TypeVar) and _internal._T_contra.__contravariant__
     assert isinstance(_internal._T_co, TypeVar) and _internal._T_co.__covariant__
+    assert isinstance(_internal._S, TypeVar) and isinstance(_internal._Q, ParamSpec)
     assert _internal._Coro[int] == Coroutine[Any, Any, int]
     assert _internal._ExcLogger == bool | Callable[[BaseException], Any]
 
