@@ -148,15 +148,15 @@
    "first_seen": "2026-10-13"
   },
   "play_catalog": {
-   "fingerprint": 55148,
+   "fingerprint": 55236,
    "http": {
-    "etag": "\"f5485039f77493c179dc280626ef2c5a\"",
-    "last_modified": "Sun, 20 Dec 2026 12:04:46 GMT"
+    "etag": "\"b0cdf3793bb0a38909b8e7f67326bc6e\"",
+    "last_modified": "Mon, 28 Dec 2026 12:04:40 GMT"
    },
    "contract": "ok",
    "declaration": "b8fa63c3f3f0",
    "first_seen": "2026-10-13",
-   "last_changed": "2026-12-21T11:59:22+00:00"
+   "last_changed": "2026-12-28T13:23:30+00:00"
   },
   "xiaomi_devices": {
    "fingerprint": 1448,
@@ -169,14 +169,14 @@
    "last_changed": "2026-12-05"
   },
   "xiaomi_latest": {
-   "fingerprint": 3178,
+   "fingerprint": 3180,
    "http": {
-    "etag": "\"300b41c426938158539b587d0c37fadf9664ec9a76e2991e262d166971228947\""
+    "etag": "\"5aa03b739ba58889879a31a86ecae421484f3225d68ccb2fe1faf1ca79c837cb\""
    },
    "contract": "ok",
    "declaration": "2c98d014106e",
    "first_seen": "2026-10-13",
-   "last_changed": "2026-12-21T11:59:22+00:00"
+   "last_changed": "2026-12-28T13:23:30+00:00"
   }
  },
  "citations": {
@@ -285,14 +285,15 @@
    "last_changed": "2026-12-05"
   },
   "telegram_web_k_identity": {
-   "sha256": "24231d1a407264157cb1fef0ce61b5e452d02dad1ea98f2bf16428980b3d5d69",
-   "bytes": 5345,
+   "sha256": "106621119d062c55a967c8540cfd4bbaaa0638a30b1d3724089ca64c9f7db234",
+   "bytes": 5355,
    "http": {
-    "etag": "\"5c47f2a6a16832a726491a90559fbba21e92dfad5b5652b38349abbe4db207c9\""
+    "etag": "\"e171e436afbc40d56df6c736c794e7ecd7b2a409c8d81b2d5aa216fed4cffec0\""
    },
    "contract": "ok",
    "declaration": "e33f6f653b4a",
-   "first_seen": "2026-12-14"
+   "first_seen": "2026-12-14",
+   "last_changed": "2026-12-28T13:23:30+00:00"
   },
   "webkit_navigator_platform": {
    "sha256": "e72eeb85253df1e7398174365a2443ea6f269bf020bee867dd001d02331cef98",
